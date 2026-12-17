@@ -111,7 +111,7 @@ const isCurrent = (href: string) => (href === '/' ? path === '/' : path.startsWi
     display: flex;
     align-items: center;
     justify-content: space-between;
-    min-height: var(--header-h);
+    height: calc(var(--header-h) - 1px); /* the line below it is the last pixel */
     position: relative;
   }
   .brand {
@@ -120,7 +120,7 @@ const isCurrent = (href: string) => (href === '/' ? path === '/' : path.startsWi
     font-weight: 500;
     text-decoration: none;
     letter-spacing: -0.01em;
-    padding: 0.5rem 0;
+    padding: 0.4rem 0;
   }
   .actions {
     display: flex;

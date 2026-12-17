@@ -29,7 +29,7 @@
   --gutter: clamp(1.25rem, 5vw, 3rem);
   --measure: 68rem;
   --prose: 42rem;
-  --header-h: 3.75rem;
+  --header-h: 3rem;
   color-scheme: light;
 }
 
@@ -135,7 +135,7 @@ h3 {
   white-space: nowrap;
 }
 
-/* Page heading used by Publications / Blog / Photos */
+/* Page heading used by every page but the homepage and the posts */
 .page-head {
   padding-block: clamp(2.5rem, 7vw, 5rem) clamp(1.5rem, 4vw, 2.5rem);
 }
