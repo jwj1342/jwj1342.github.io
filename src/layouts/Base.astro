@@ -18,8 +18,10 @@ interface Props {
   description?: string;
   lang?: string;
   ogType?: 'website' | 'article';
+  /** Header and content only, for a page that fills the screen: no footer, no Pop Cat. */
+  bare?: boolean;
 }
-const { title, description = site.description, lang = 'en', ogType = 'website' } = Astro.props;
+const { title, description = site.description, lang = 'en', ogType = 'website', bare = false } = Astro.props;
 const fullTitle = title ? `${title} · ${site.name}` : site.title;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const ogImage = new URL('/images/profile.jpg', Astro.site);
@@ -81,8 +83,8 @@ const ogImage = new URL('/images/profile.jpg', Astro.site);
     <main id="main">
       <slot />
     </main>
-    <Footer />
-    <PopCat />
+    {!bare && <Footer />}
+    {!bare && <PopCat />}
   </body>
 </html>
 

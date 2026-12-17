@@ -115,7 +115,7 @@ Photos live in the R2 bucket `wenjia-photos` (served from `photos.wenjia.me`), n
 
 ```bash
 npm run photos:add -- ~/Pictures/some-folder --title "Optional caption"
-npm run photos:add -- photo.jpg --dry-run    # process only, upload nothing
+npm run photos:add -- ~/Pictures/some-folder --dry-run   # upload nothing; see them on the wall in `npm run dev`
 npm run photos:remove -- <id>                # take one down (ids are in src/data/photos.json)
 npm run photos:remove -- --title "Placeholder"   # take down every photo with that caption
 ```
@@ -123,6 +123,15 @@ npm run photos:remove -- --title "Placeholder"   # take down every photo with th
 The script makes a thumbnail and a large WebP, strips location data, uploads both, and
 records each photo in `src/data/photos.json`. Commit that file and deploy.
 Uploading needs `npx wrangler login` once.
+
+A dry run leaves the processed photos in `.photos-preview/` (not committed). While that
+folder exists, `npm run dev` shows those photos on the wall in place of the published
+ones; delete it to go back.
+
+The wall has two arrangements of the same photos, Timeline and Surf (`/photos/#surf`
+opens the second directly). Both are in `src/scripts/photo-wall.ts`. They loop without end,
+so this page does not scroll and has no footer. The size of a photo is `--card` in
+`src/pages/photos.astro`.
 
 ### Pop Cat
 

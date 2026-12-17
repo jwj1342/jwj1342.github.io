@@ -1,118 +1,131 @@
 ---
+import { existsSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+import { Image } from 'astro:assets';
 import Base from '../layouts/Base.astro';
 import photosData from '../data/photos.json';
 import { site } from '../data/site';
 import type { Photo } from '../lib/util';
-import ArtBanner from '../components/ArtBanner.astro';
 import parasol from '../assets/art/woman-with-a-parasol.jpg';
 
-const photos = photosData as Photo[];
+// `npm run photos:add -- … --dry-run` leaves its result in .photos-preview/. While that
+// folder exists, `npm run dev` hangs those photos instead, to try them before uploading.
+const previewDir = path.resolve('.photos-preview');
+const previewFile = path.join(previewDir, 'photos.json');
+const preview = import.meta.env.DEV && existsSync(previewFile);
+const source = (preview ? JSON.parse(readFileSync(previewFile, 'utf8')) : photosData) as Photo[];
+const base = preview ? `/@fs${previewDir}` : site.photosBase;
 
-// One roll of film per year, newest first; photos with no known year go last.
+// Newest year first; photos with no known year go last. Within a year the order is the file's.
 const yearOf = (p: Photo) => p.year ?? (p.takenAt ? new Date(p.takenAt).getUTCFullYear() : undefined);
-const byYear = new Map<number | undefined, Photo[]>();
-for (const p of photos) {
-  const y = yearOf(p);
-  byYear.set(y, [...(byYear.get(y) ?? []), p]);
-}
-const rolls = [...byYear.entries()]
-  .sort(([a], [b]) => (b ?? -Infinity) - (a ?? -Infinity))
-  .map(([year, items]) => ({ year, label: year ? String(year) : 'Undated', short: year ? String(year) : '—', id: year ? String(year) : 'undated', items }));
+const photos = source
+  .map((p) => ({ ...p, year: yearOf(p) }))
+  .sort((a, b) => (b.year ?? -Infinity) - (a.year ?? -Infinity) || 0);
+const years = photos
+  .map((p, index) => ({ label: p.year ? String(p.year) : 'Undated', index }))
+  .filter(({ label }, i, all) => label !== all[i - 1]?.label);
 
-const caption = (p: Photo) =>
-  [p.title, p.takenAt && new Date(p.takenAt).getUTCFullYear(), p.camera, p.lens, p.settings].filter(Boolean).join(' · ');
+const when = (p: Photo) =>
+  p.takenAt
+    ? new Date(p.takenAt).toLocaleDateString('en-US', { year: 'numeric', month: 'short', timeZone: 'UTC' })
+    : p.year && String(p.year);
+const caption = (p: Photo) => [p.title, when(p), p.camera, p.lens, p.settings].filter(Boolean).join(' · ');
+const short = (p: Photo) => [p.title, when(p)].filter(Boolean).join(' · ');
+const number = (i: number) => String(i + 1).padStart(2, '0');
 ---
 
-<Base title="Photos" description="A wall of photographs by Wenjia Jiang.">
-  <ArtBanner image={parasol} title="Woman with a Parasol" focus="50% 12%" wide />
-  <div class="wrap wide">
-    <header class="page-head after-art">
-      <p class="eyebrow">Photos</p>
-      <h1>Photo wall</h1>
-      <p>Things I saw and wanted to keep, one roll of film per year.</p>
-    </header>
+<Base title="Photos" description="A wall of photographs by Wenjia Jiang." bare>
+  <section class="wall" id="gallery" data-view="timeline" aria-label="Photo wall">
+    <div class="stage">
+      <div class="sky" aria-hidden="true">
+        <Image src={parasol} alt="" widths={[640, 1100, 1600]} sizes="100vw" quality={55} loading="eager" />
+      </div>
 
-    {
-      rolls.length > 0 ? (
-        <div class="rolls" id="gallery">
-          {rolls.map((roll) => (
-            <section class="roll" aria-label={`Photos from ${roll.label}`}>
-              <div class="side">
-                <button class="can" type="button" aria-expanded="true" aria-controls={`roll-${roll.id}`} title="Roll the film back in">
-                  <svg viewBox="0 0 64 88" aria-hidden="true">
-                    <rect class="cap" x="25" y="0" width="14" height="9" rx="2" />
-                    <rect class="cap" x="6" y="7" width="52" height="11" rx="3" />
-                    <rect class="body" x="9" y="17" width="46" height="56" />
-                    <rect class="label" x="9" y="31" width="46" height="26" />
-                    <text class="year" x="32" y="49.5" text-anchor="middle">{roll.short}</text>
-                    <rect class="cap" x="6" y="72" width="52" height="11" rx="3" />
-                  </svg>
-                  <span class="count">
-                    <span class="sr-only">{roll.label}, </span>
-                    {roll.items.length} {roll.items.length === 1 ? 'frame' : 'frames'}
-                  </span>
-                </button>
+      <header class="head">
+        <p class="eyebrow">Photos</p>
+        <div class="title">
+          <h1>Photo wall</h1>
+          {
+            photos.length > 0 && (
+              <div class="views" role="group" aria-label="Arrange the photos as">
+                <button type="button" data-view="timeline" aria-pressed="true">Timeline</button>
+                <button type="button" data-view="surf" aria-pressed="false">Surf</button>
               </div>
-              <div class="strip" id={`roll-${roll.id}`}>
-                <div class="clip">
-                  <div class="film">
-                    <div class="frames">
-                      {roll.items.map((p) => (
-                        <a
-                          class="frame"
-                          href={`${site.photosBase}/${p.full}`}
-                          data-pswp-width={p.fullWidth}
-                          data-pswp-height={p.fullHeight}
-                          data-caption={caption(p)}
-                          target="_blank"
-                          rel="noopener"
-                          style={`--ar:${(p.width / p.height).toFixed(4)};${p.color ? `background:${p.color}` : ''}`}
-                        >
-                          <img
-                            src={`${site.photosBase}/${p.thumb}`}
-                            alt={p.title ?? ''}
-                            width={p.width}
-                            height={p.height}
-                            loading="lazy"
-                            decoding="async"
-                          />
-                        </a>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </section>
-          ))}
+            )
+          }
         </div>
-      ) : (
-        <p class="empty">Photos are on their way.</p>
-      )
-    }
-  </div>
+        <p class="lede">Things I saw and wanted to keep.</p>
+        {preview && <p class="note">Local preview of .photos-preview/, not published</p>}
+      </header>
+
+      {
+        photos.length > 0 ? (
+          <>
+            <div class="space">
+              {photos.map((p, i) => (
+                <a
+                  class="frame"
+                  href={`${base}/${p.full}`}
+                  data-pswp-width={p.fullWidth}
+                  data-pswp-height={p.fullHeight}
+                  data-caption={caption(p)}
+                  data-year={p.year}
+                  aria-label={`Photo ${i + 1} of ${photos.length}${short(p) ? `: ${short(p)}` : ''}`}
+                  target="_blank"
+                  rel="noopener"
+                  draggable="false"
+                  style={`--ar:${(p.width / p.height).toFixed(4)}`}
+                >
+                  <span class="no" aria-hidden="true">{number(i)}</span>
+                  <span class="print" style={p.color && `background:${p.color}`}>
+                    <img
+                      src={`${base}/${p.thumb}`}
+                      alt=""
+                      width={p.width}
+                      height={p.height}
+                      loading="lazy"
+                      decoding="async"
+                      draggable="false"
+                    />
+                  </span>
+                  <span class="cap" aria-hidden="true">{short(p)}</span>
+                </a>
+              ))}
+            </div>
+            <p class="year-now" aria-hidden="true" />
+            <div class="ruler">
+              <canvas aria-hidden="true" />
+              {years.map((y) => (
+                <button type="button" data-index={y.index} aria-label={`Go to ${y.label}`}>
+                  {y.label}
+                </button>
+              ))}
+            </div>
+          </>
+        ) : (
+          <p class="empty">Photos are on their way.</p>
+        )
+      }
+    </div>
+  </section>
 </Base>
 
 <script>
   import PhotoSwipeLightbox from 'photoswipe/lightbox';
   import 'photoswipe/style.css';
+  import { photoWall } from '../scripts/photo-wall';
 
-  // Click a canister to roll that year's film back in, or pull it out again.
-  for (const can of document.querySelectorAll<HTMLButtonElement>('.can')) {
-    can.addEventListener('click', () => {
-      const open = can.getAttribute('aria-expanded') !== 'true';
-      can.setAttribute('aria-expanded', String(open));
-      can.title = open ? 'Roll the film back in' : 'Pull the film out';
-      can.closest('.roll')?.classList.toggle('rolled-up', !open);
-    });
-  }
-
-  if (document.getElementById('gallery')) {
+  const gallery = document.getElementById('gallery');
+  if (gallery?.querySelector('.frame')) {
+    const wall = photoWall(gallery);
     const lightbox = new PhotoSwipeLightbox({
       gallery: '#gallery',
-      children: 'a.frame',
+      children: 'a.frame:not(.copy)',
       pswpModule: () => import('photoswipe'),
       bgOpacity: 0.94,
       padding: { top: 16, bottom: 56, left: 8, right: 8 },
+      // the prints stand at an angle, so there is no flat thumbnail to zoom out of
+      showHideAnimationType: 'fade',
     });
     lightbox.on('uiRegister', () => {
       lightbox.pswp?.ui?.registerElement({
@@ -128,218 +141,323 @@ const caption = (p: Photo) =>
         },
       });
     });
+    // after browsing full screen, the wall is where you left off
+    lightbox.on('close', () => {
+      if (lightbox.pswp) wall.goTo(lightbox.pswp.currIndex);
+    });
     lightbox.init();
+    // a repeated print opens the photo it repeats
+    gallery.addEventListener('click', (e) => {
+      const copy = (e.target as Element).closest<HTMLElement>('.frame.copy');
+      if (!copy || e.defaultPrevented || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      lightbox.loadAndOpen(Number(copy.dataset.index), { gallery });
+    });
   }
 </script>
 
 <style>
-  .wide {
-    --measure: 84rem;
-  }
-  .rolls {
-    --can-w: 3.25rem;
-    --film: var(--line);
-    border-top: 1px solid var(--line);
-    padding-top: clamp(1.5rem, 4vw, 2.5rem);
-  }
-
-  /* ---- one year: canister on the left, its film pulled out to the right ---- */
-  .roll {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0.75rem;
-    padding-bottom: clamp(1.75rem, 4vw, 3rem);
-  }
-  .side {
-    position: relative;
-  }
-  .can {
-    display: flex;
-    align-items: center;
-    gap: 0.85rem;
-    padding: 0;
-    border: 0;
-    background: none;
-    color: inherit;
-    font: inherit;
-    cursor: pointer;
-    text-align: left;
-  }
-  .can svg {
-    width: 2.5rem;
-    flex-shrink: 0;
-    overflow: visible;
-    transition: transform 0.25s ease;
-  }
-  .can:hover svg {
-    transform: rotate(-4deg);
-  }
-  .can .cap {
-    fill: var(--ink);
-  }
-  .can .body {
-    fill: var(--accent);
-  }
-  .can .label {
-    fill: var(--accent-2);
-  }
-  .can .year {
-    fill: var(--bg);
-    font-family: var(--mono);
-    font-size: 15px;
-    font-weight: 700;
-    letter-spacing: -0.02em;
-  }
-  .count {
-    font-family: var(--mono);
-    font-size: 0.78rem;
-    color: var(--muted);
-    white-space: nowrap;
-  }
-
-  /* The strip opens and closes by animating its single grid row. */
-  .strip {
-    display: grid;
-    grid-template-rows: 1fr;
-    transition: grid-template-rows 0.45s cubic-bezier(0.3, 0.9, 0.3, 1);
-    min-width: 0;
-  }
-  .clip {
+  /* The wall is endless, so the page around it stands still. Other pages have a scroll bar
+     (--bar wide, set by the script); the header leaves room for it, so that its links do
+     not shift when you come here. */
+  :global(:root:has(.wall.live)) {
     overflow: hidden;
-    min-height: 0;
+    overscroll-behavior: none;
   }
-  .roll:global(.rolled-up) .strip {
-    grid-template-rows: 0fr;
+  :global(:root:has(.wall.live) .site-header) {
+    padding-right: var(--bar, 0px);
   }
 
-  /* The film: a tinted base with a row of sprocket holes along both edges. */
-  .film {
+  .stage {
+    --card: clamp(8.5rem, min(19vw, 29svh), 20rem);
+    --middle: 60%;
     position: relative;
-    background: var(--film);
-    border-radius: 0.3rem;
-    padding: 1.15rem 0.5rem;
+    height: calc(100vh - var(--header-h));
+    height: calc(100dvh - var(--header-h));
+    overflow: hidden;
+    overflow: clip; /* unlike hidden, tabbing to a photo at the edge cannot scroll it */
+    isolation: isolate;
   }
-  .film::before,
-  .film::after {
-    content: '';
+
+  /* the painting, as a wash of sky behind the heading and the top of the wave */
+  .sky {
     position: absolute;
-    left: 0.55rem;
-    right: 0.55rem;
-    height: 0.42rem;
-    background: repeating-linear-gradient(90deg, var(--bg) 0 0.55rem, transparent 0.55rem 1.15rem);
-    border-radius: 1px;
+    inset: 0 0 auto;
+    height: 52%;
+    z-index: -1;
+    opacity: 0.46;
+    -webkit-mask-image: linear-gradient(to bottom, #000, rgba(0, 0, 0, 0.5) 45%, transparent);
+    mask-image: linear-gradient(to bottom, #000, rgba(0, 0, 0, 0.5) 45%, transparent);
   }
-  .film::before {
-    top: 0.36rem;
-  }
-  .film::after {
-    bottom: 0.36rem;
-  }
-
-  /* Justified rows: each frame grows in proportion to its aspect ratio. */
-  .frames {
-    --row: clamp(6.75rem, 21vw, 16rem);
-    display: flex;
-    flex-wrap: wrap;
-    gap: clamp(0.3rem, 0.7vw, 0.5rem);
-  }
-  .frames::after {
-    /* stops the last row from stretching */
-    content: '';
-    flex-grow: 1000;
-  }
-  .frame {
-    flex-grow: calc(var(--ar) * 100);
-    flex-basis: calc(var(--ar) * var(--row));
-    aspect-ratio: var(--ar);
-    border-radius: 0.2rem;
-    overflow: hidden;
-    background: var(--line);
-    min-width: 0;
-  }
-  .frame img {
+  .sky :global(img) {
     width: 100%;
     height: 100%;
     object-fit: cover;
-    transition: transform 0.4s ease;
+    object-position: 50% 12%;
   }
-  .frame:hover img {
-    transform: scale(1.025);
+  :global(:root[data-theme='dark']) .sky {
+    opacity: 0.3;
+  }
+  @media (prefers-color-scheme: dark) {
+    :global(:root:not([data-theme='light'])) .sky {
+      opacity: 0.3;
+    }
+  }
+
+  .head {
+    position: relative;
+    z-index: 2;
+    max-width: 84rem;
+    margin-inline: auto;
+    padding: clamp(1.25rem, 4.5svh, 3rem) var(--gutter) 0;
+    pointer-events: none; /* photos may pass underneath */
+  }
+  .head .eyebrow {
+    margin-bottom: 0.6rem;
+  }
+  .title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1.75rem;
+  }
+  h1 {
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: clamp(2.25rem, 6.5vw, 4rem);
+    line-height: 1.05;
+    letter-spacing: -0.025em;
+    margin: 0;
+  }
+  .lede {
+    font-family: var(--serif);
+    font-size: clamp(1.05rem, 2vw, 1.3rem);
+    line-height: 1.5;
+    color: var(--muted);
+    margin: 0.6rem 0 0;
+  }
+  .note {
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    color: var(--accent-2);
+    margin: 0.4rem 0 0;
+  }
+  .views {
+    display: none;
+    gap: 0.4rem;
+    pointer-events: auto;
+  }
+  .live .views {
+    display: flex;
+  }
+  .views button {
+    font: inherit;
+    font-size: 0.82rem;
+    line-height: 1;
+    padding: 0.6rem 0.85rem;
+    border: 1px solid var(--line);
+    border-radius: 2rem;
+    background: color-mix(in srgb, var(--bg) 70%, transparent);
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .views button:hover {
+    color: var(--ink);
+  }
+  .views button[aria-pressed='true'] {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--ink);
+  }
+
+  /* ---- the photos: a plain sideways strip until the script takes over ---- */
+  .space {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+    padding: 30vh var(--gutter) 0;
+    overflow-x: auto;
+  }
+  .frame {
+    position: relative;
+    flex: none;
+    width: var(--card);
+    aspect-ratio: var(--ar);
+    color: var(--muted);
+    text-decoration: none;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+  .print {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    border-radius: 0.2rem;
+    background: var(--line);
+  }
+  .print img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .no,
+  .cap {
+    position: absolute;
+    left: 0;
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    line-height: 1.3;
+    white-space: nowrap;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+  }
+  .no {
+    bottom: calc(100% + 0.5rem);
+  }
+  .cap {
+    top: calc(100% + 0.55rem);
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .live .space {
+    display: block;
+    padding: 0;
+    overflow: visible;
+    /* one shared 3D space, so prints hide each other by depth and not by order */
+    transform-style: preserve-3d;
+    touch-action: pinch-zoom;
+    cursor: grab;
+  }
+  .live .frame {
+    position: absolute;
+    left: 50%;
+    top: var(--middle);
+    transform-style: preserve-3d;
+    will-change: transform;
+  }
+  .live .away {
+    display: none;
+  }
+  .live .dragging,
+  .live .dragging .space,
+  .live .dragging .frame {
+    cursor: grabbing;
+  }
+  .wall[data-view='timeline'] .front :is(.no, .cap),
+  .wall[data-view='timeline'] .frame:is(:hover, :focus-visible) :is(.no, .cap) {
+    opacity: 1;
+  }
+
+  /* on the wave, the print under the pointer is drawn out of the row */
+  .live .print {
+    transition: transform 0.7s cubic-bezier(0.19, 1, 0.22, 1);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .live[data-view='surf'] .stage:not(.dragging) .frame:hover .print {
+      transform: translate3d(58%, -7%, 0) rotate(7deg);
+    }
+  }
+  .live[data-view='surf'] .frame:focus-visible .print {
+    transform: translate3d(58%, -7%, 0) rotate(7deg);
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+  }
+
+  /* ---- along the bottom: the years on a ruler, or on the wave just the year ---- */
+  .year-now {
+    display: none;
+    position: absolute;
+    right: var(--gutter);
+    bottom: clamp(1rem, 3.5svh, 2rem);
+    z-index: 2;
+    margin: 0;
+    font-family: var(--serif);
+    font-size: clamp(2.25rem, 5vw, 3.5rem);
+    line-height: 1;
+    letter-spacing: -0.025em;
+    font-variant-numeric: lining-nums tabular-nums;
+    opacity: 0;
+    transition: opacity 0.5s ease;
+    pointer-events: none;
+  }
+  .live .year-now {
+    display: block;
+  }
+  .live[data-view='surf'] .year-now {
+    opacity: 1;
+  }
+  .ruler {
+    display: none;
+    position: absolute;
+    inset: auto 0 0;
+    height: 4.6rem;
+    z-index: 2;
+    pointer-events: none;
+  }
+  .live .ruler {
+    display: block;
+    transition:
+      opacity 0.5s ease,
+      visibility 0.5s;
+  }
+  .live[data-view='surf'] .ruler {
+    opacity: 0;
+    visibility: hidden;
+  }
+  .ruler canvas {
+    display: block;
+    width: 100%;
+    height: 2.4rem;
+  }
+  .ruler button {
+    position: absolute;
+    left: -0.5rem;
+    top: 2.4rem;
+    padding: 0.4rem 0.5rem;
+    border: 0;
+    background: none;
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    line-height: 1.2;
+    color: var(--muted);
+    cursor: pointer;
+    pointer-events: auto;
+  }
+  .ruler button:hover {
+    color: var(--accent);
   }
 
   .empty {
+    padding: 2rem var(--gutter);
+    max-width: 84rem;
+    margin-inline: auto;
     color: var(--muted);
     font-family: var(--serif);
     font-size: 1.2rem;
   }
 
-  /* ---- wide screens: a timeline down the left, canisters as its nodes ---- */
-  @media (min-width: 52rem) {
-    .roll {
-      grid-template-columns: 7.5rem minmax(0, 1fr);
-      gap: 0;
-    }
-    /* the timeline itself */
-    .side::before {
-      content: '';
-      position: absolute;
-      left: calc(var(--can-w) / 2 - 1px);
-      top: 0;
-      bottom: calc(-1 * clamp(1.75rem, 4vw, 3rem));
-      width: 2px;
-      background: var(--line);
-    }
-    .roll:last-child .side::before {
-      bottom: auto;
-      height: 2rem;
-    }
-    .can {
-      position: sticky;
-      top: calc(var(--header-h) + 1.25rem);
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 0.5rem;
-      z-index: 1;
-    }
-    .can svg {
-      width: var(--can-w);
-      /* hides the timeline behind the canister */
-      background: var(--bg);
-      padding-block: 0.35rem;
-      box-sizing: content-box;
-    }
-    .count {
-      background: var(--bg);
-      padding: 0.1rem 0;
-    }
-    /* the film leader, running from the canister's mouth to the strip */
-    .strip {
-      position: relative;
-    }
-    .strip::before {
-      content: '';
-      position: absolute;
-      right: 100%;
-      top: 1.9rem;
-      width: calc(7.5rem - var(--can-w) + 0.15rem);
-      height: 1.5rem;
-      background: var(--film);
-      transform-origin: left center;
-      transition: transform 0.4s cubic-bezier(0.3, 0.9, 0.3, 1);
-    }
-    .roll:global(.rolled-up) .strip::before {
-      transform: scaleX(0);
-    }
-    .film {
-      border-radius: 0 0.3rem 0.3rem 0.3rem;
+  @media (max-width: 44rem) {
+    .stage {
+      --card: clamp(9rem, min(58vw, 30svh), 16rem);
     }
   }
-
-  @media (prefers-reduced-motion: reduce) {
-    .strip,
-    .strip::before,
-    .can svg {
-      transition: none;
+  /* a phone on its side: the photos need the height more than the heading does */
+  @media (max-height: 30rem) {
+    .stage {
+      --middle: 56%;
+    }
+    .head .eyebrow,
+    .lede {
+      display: none;
+    }
+    h1 {
+      font-size: 1.6rem;
     }
   }
 

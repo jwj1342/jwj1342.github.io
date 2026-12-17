@@ -20,7 +20,8 @@
  *   npm run photos:remove -- <id> [more ids...]     (ids are in src/data/photos.json)
  *   npm run photos:remove -- --title "Placeholder"  (every photo with that caption)
  * With --dry-run nothing is uploaded and the manifest is not changed; the WebP
- * files are written to .photos-preview/ so you can inspect them.
+ * files are written to .photos-preview/ so you can inspect them, and `npm run dev`
+ * hangs them on the photo wall until that folder is deleted.
  */
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
@@ -111,6 +112,7 @@ function upload(localFile, key) {
 
 const manifest = JSON.parse(await readFile(manifestPath, 'utf8'));
 const known = new Set(manifest.map((p) => p.id));
+const tried = []; // dry run only: what would have been added
 const files = (await Promise.all(inputs.map(collect))).flat();
 const outDir = dryRun ? path.join(root, '.photos-preview') : path.join(tmpdir(), `photos-${process.pid}`);
 await mkdir(outDir, { recursive: true });
@@ -167,19 +169,24 @@ for (const file of files) {
     lens: exif?.LensModel || undefined,
     settings: describeSettings(exif),
   };
-  manifest.push(entry);
+  if (dryRun) tried.push({ ...entry, thumb: `${id}-t.webp`, full: `${id}-l.webp` });
+  else manifest.push(entry);
   known.add(id);
   added++;
   console.log(`${dryRun ? 'dry    ' : 'added  '}${path.basename(file)} → ${thumb.info.width}×${thumb.info.height}, ${Math.round(full.data.length / 1024)} KB large`);
 }
 
+// Newest first; photos without a capture date keep the order they were added in.
+const newestFirst = (a, b) => (b.takenAt ?? '').localeCompare(a.takenAt ?? '');
+if (dryRun && added > 0) {
+  await writeFile(path.join(outDir, 'photos.json'), JSON.stringify(tried.sort(newestFirst), null, 2) + '\n');
+}
 if (!dryRun && added > 0) {
-  // Newest first; photos without a capture date keep the order they were added in.
-  manifest.sort((a, b) => (b.takenAt ?? '').localeCompare(a.takenAt ?? ''));
+  manifest.sort(newestFirst);
   await writeFile(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
 }
 console.log(
   dryRun
-    ? `\nDry run: ${added} photo(s) processed into ${path.relative(root, outDir)}/, nothing uploaded.`
+    ? `\nDry run: ${added} photo(s) processed into ${path.relative(root, outDir)}/, nothing uploaded.\nSee them on the wall with \`npm run dev\`; delete that folder to go back.`
     : `\n${added} photo(s) added. Commit src/data/photos.json and deploy to publish them.`,
 );
