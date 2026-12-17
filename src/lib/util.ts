@@ -29,6 +29,8 @@ export interface Photo {
   fullHeight: number;
   color?: string;
   title?: string;
+  /** A few words about the photo, shown beside it; a blank line starts a new paragraph. */
+  text?: string;
   /** Set by hand when the photo has no capture date; otherwise taken from `takenAt`. */
   year?: number;
   takenAt?: string;

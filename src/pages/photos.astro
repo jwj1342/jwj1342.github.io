@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { Image } from 'astro:assets';
 import Base from '../layouts/Base.astro';
+import PhotoViewer from '../components/PhotoViewer.astro';
 import photosData from '../data/photos.json';
 import { site } from '../data/site';
 import type { Photo } from '../lib/util';
@@ -29,15 +30,14 @@ const when = (p: Photo) =>
   p.takenAt
     ? new Date(p.takenAt).toLocaleDateString('en-US', { year: 'numeric', month: 'short', timeZone: 'UTC' })
     : p.year && String(p.year);
-const caption = (p: Photo) => [p.title, when(p), p.camera, p.lens, p.settings].filter(Boolean).join(' · ');
 const short = (p: Photo) => [p.title, when(p)].filter(Boolean).join(' · ');
 // the switch is a small picture of the wall: its bars stand in a row, or ride a wave
-const wave = [0.28, 0.36, 0.3, 0.12, -0.08, -0.2, -0.16, -0.26, -0.4];
+const wave = [0, 0.14, 0.26, 0.32, 0.24, 0.06, -0.12, -0.2, -0.32];
 const number = (i: number) => String(i + 1).padStart(2, '0');
 ---
 
 <Base title="Photos" description="A wall of photographs by Wenjia Jiang." bare>
-  <section class="wall" id="gallery" data-view="timeline" aria-label="Photo wall">
+  <section class="wall" id="gallery" data-view="surf" aria-label="Photo wall">
     <div class="stage">
       <div class="sky" aria-hidden="true">
         <Image src={parasol} alt="" widths={[640, 1100, 1600]} sizes="100vw" quality={55} loading="eager" />
@@ -48,15 +48,15 @@ const number = (i: number) => String(i + 1).padStart(2, '0');
         <p class="lede">Things I saw and wanted to keep.</p>
         {
           photos.length > 0 && (
-            <button class="toggle" type="button" role="switch" aria-checked="false" aria-label="Surf view">
-              <span class="side">Timeline</span>
+            <button class="toggle" type="button" role="switch" aria-checked="false" aria-label="Timeline view">
+              <span class="side">Surf</span>
               <span class="track">
                 {wave.map((y, i) => (
                   <i style={`--y:${y}rem;--i:${i}`} />
                 ))}
                 <b />
               </span>
-              <span class="side">Surf</span>
+              <span class="side">Timeline</span>
             </button>
           )
         }
@@ -70,9 +70,7 @@ const number = (i: number) => String(i + 1).padStart(2, '0');
                 <a
                   class="frame"
                   href={`${base}/${p.full}`}
-                  data-pswp-width={p.fullWidth}
-                  data-pswp-height={p.fullHeight}
-                  data-caption={caption(p)}
+                  data-index={i}
                   data-year={p.year}
                   aria-label={`Photo ${i + 1} of ${photos.length}${short(p) ? `: ${short(p)}` : ''}`}
                   target="_blank"
@@ -98,7 +96,6 @@ const number = (i: number) => String(i + 1).padStart(2, '0');
             </div>
             <p class="year-now" aria-hidden="true" />
             <div class="ruler">
-              <span class="hint" aria-hidden="true" />
               <canvas aria-hidden="true" />
               {years.map((y) => (
                 <button type="button" data-index={y.index} aria-label={`Go to ${y.label}`}>
@@ -113,50 +110,41 @@ const number = (i: number) => String(i + 1).padStart(2, '0');
       }
     </div>
   </section>
+  {
+    photos.length > 0 && (
+      <PhotoViewer
+        photos={photos.map((p) => ({
+          thumb: `${base}/${p.thumb}`,
+          full: `${base}/${p.full}`,
+          width: p.fullWidth,
+          height: p.fullHeight,
+          color: p.color,
+          title: p.title,
+          text: p.text,
+          year: p.year ? String(p.year) : undefined,
+          month: p.takenAt && new Date(p.takenAt).toLocaleDateString('en-US', { month: 'long', timeZone: 'UTC' }),
+          gear: [p.camera, p.lens, p.settings].filter((g) => g !== undefined),
+        }))}
+      />
+    )
+  }
 </Base>
 
 <script>
-  import PhotoSwipeLightbox from 'photoswipe/lightbox';
-  import 'photoswipe/style.css';
+  import { photoViewer } from '../scripts/photo-viewer';
   import { photoWall } from '../scripts/photo-wall';
 
   const gallery = document.getElementById('gallery');
-  if (gallery?.querySelector('.frame')) {
+  const dialog = document.querySelector<HTMLDialogElement>('.viewer');
+  if (gallery && dialog) {
     const wall = photoWall(gallery);
-    const lightbox = new PhotoSwipeLightbox({
-      gallery: '#gallery',
-      children: 'a.frame:not(.copy)',
-      pswpModule: () => import('photoswipe'),
-      bgOpacity: 0.94,
-      padding: { top: 16, bottom: 56, left: 8, right: 8 },
-      // the prints stand at an angle, so there is no flat thumbnail to zoom out of
-      showHideAnimationType: 'fade',
-    });
-    lightbox.on('uiRegister', () => {
-      lightbox.pswp?.ui?.registerElement({
-        name: 'caption',
-        order: 9,
-        isButton: false,
-        appendTo: 'root',
-        onInit: (el, pswp) => {
-          el.classList.add('pswp-caption');
-          pswp.on('change', () => {
-            el.textContent = pswp.currSlide?.data.element?.dataset.caption ?? '';
-          });
-        },
-      });
-    });
-    // after browsing full screen, the wall is where you left off
-    lightbox.on('close', () => {
-      if (lightbox.pswp) wall.goTo(lightbox.pswp.currIndex);
-    });
-    lightbox.init();
-    // a repeated print opens the photo it repeats
+    // after looking around in the window, the wall is where you left off
+    const viewer = photoViewer(dialog, wall.goTo);
     gallery.addEventListener('click', (e) => {
-      const copy = (e.target as Element).closest<HTMLElement>('.frame.copy');
-      if (!copy || e.defaultPrevented || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+      const frame = (e.target as Element).closest<HTMLElement>('.frame');
+      if (!frame || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
       e.preventDefault();
-      lightbox.loadAndOpen(Number(copy.dataset.index), { gallery });
+      viewer.open(Number(frame.dataset.index));
     });
   }
 </script>
@@ -257,8 +245,8 @@ const number = (i: number) => String(i + 1).padStart(2, '0');
   .side {
     transition: color 0.4s ease;
   }
-  .live[data-view='timeline'] .side:first-child,
-  .live[data-view='surf'] .side:last-child {
+  .live[data-view='surf'] .side:first-child,
+  .live[data-view='timeline'] .side:last-child {
     color: var(--ink);
   }
   .track {
@@ -295,16 +283,15 @@ const number = (i: number) => String(i + 1).padStart(2, '0');
     width: 1.4rem;
     height: 1.4rem;
     border-radius: 50%;
-    background: var(--accent);
+    background: var(--accent-2); /* the sun of "Impression, Sunrise" */
     box-shadow: 0 0 0 3px var(--bg);
     transition:
       transform 0.6s cubic-bezier(0.3, 1.15, 0.5, 1),
       background-color 0.6s ease;
   }
-  /* on the wave it is the sun of "Impression, Sunrise" */
-  .live[data-view='surf'] .track b {
+  .live[data-view='timeline'] .track b {
     transform: translateX(calc(4.75rem - 1.4rem - 0.4rem - 2px));
-    background: var(--accent-2);
+    background: var(--accent);
   }
 
   /* ---- the photos: a plain sideways strip until the script takes over ---- */
@@ -362,6 +349,12 @@ const number = (i: number) => String(i + 1).padStart(2, '0');
     text-overflow: ellipsis;
   }
 
+  /* no glimpse of that strip before the script has put the photos in their places */
+  @media (scripting: enabled) {
+    .wall:not(.live) .space {
+      visibility: hidden;
+    }
+  }
   .live .space {
     display: block;
     padding: 0;
@@ -468,18 +461,6 @@ const number = (i: number) => String(i + 1).padStart(2, '0');
     color: var(--muted);
     cursor: pointer;
   }
-  .hint {
-    position: absolute;
-    left: 0;
-    bottom: calc(100% + 0.3rem);
-    font-family: var(--mono);
-    font-size: 0.75rem;
-    line-height: 1.2;
-    white-space: nowrap;
-    color: var(--ink);
-    opacity: 0;
-    pointer-events: none;
-  }
   .ruler button:hover {
     color: var(--accent);
   }
@@ -517,17 +498,5 @@ const number = (i: number) => String(i + 1).padStart(2, '0');
     h1 {
       font-size: 1.6rem;
     }
-  }
-
-  :global(.pswp-caption) {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    padding: 0.9rem 1rem calc(0.9rem + env(safe-area-inset-bottom));
-    text-align: center;
-    color: #e9e4da;
-    font: 0.82rem/1.4 var(--sans);
-    pointer-events: none;
   }
 </style>

@@ -1,0 +1,295 @@
+---
+/**
+ * The window a photo on the wall opens in (behaviour in src/scripts/photo-viewer.ts).
+ * The slides are made by the script, so the styles are global, under `.viewer`.
+ */
+import type { ViewerPhoto } from '../scripts/photo-viewer';
+
+interface Props {
+  photos: ViewerPhoto[];
+}
+const { photos } = Astro.props;
+const data = JSON.stringify(photos).replaceAll('<', '\\u003c');
+---
+
+<dialog class="viewer" aria-label="Photo" tabindex="-1">
+  <div class="window">
+    <div class="pane"></div>
+    <div class="side">
+      <div class="words" aria-live="polite">
+        <p class="date"><span class="badge year"></span> <span class="month"></span></p>
+        <h2></h2>
+        <div class="text"></div>
+        <p class="gear"></p>
+      </div>
+      <div class="steps">
+        <button class="prev" type="button"><span aria-hidden="true">←</span> Previous</button>
+        <button class="next" type="button">Next <span aria-hidden="true">→</span></button>
+      </div>
+    </div>
+    <button class="close" type="button" autofocus>Close</button>
+  </div>
+  <script is:inline type="application/json" set:html={data} />
+</dialog>
+
+<style is:global>
+  .viewer {
+    width: min(88rem, 100vw - 2 * clamp(0.75rem, 4vw, 4rem));
+    height: min(52rem, 100dvh - 2 * clamp(0.75rem, 5dvh, 3.5rem));
+    max-width: none;
+    max-height: none;
+    margin: auto;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: 0.6rem;
+    background: var(--bg);
+    color: var(--ink);
+    overflow: hidden;
+    box-shadow: 0 2rem 5rem -1.5rem rgba(20, 40, 40, 0.35);
+    opacity: 0;
+    transform: translateY(1.25rem) scale(0.985);
+    transition:
+      opacity 0.3s ease,
+      transform 0.45s cubic-bezier(0.19, 1, 0.22, 1),
+      overlay 0.3s allow-discrete,
+      display 0.3s allow-discrete;
+  }
+  .viewer[open] {
+    opacity: 1;
+    transform: none;
+  }
+  .viewer:focus-visible {
+    outline: none;
+  }
+  @starting-style {
+    .viewer[open] {
+      opacity: 0;
+      transform: translateY(1.25rem) scale(0.985);
+    }
+  }
+  /* the wall stays in sight behind it, as if through tissue paper */
+  .viewer::backdrop {
+    background: color-mix(in srgb, var(--bg) 62%, transparent);
+    -webkit-backdrop-filter: blur(7px);
+    backdrop-filter: blur(7px);
+    opacity: 0;
+    transition:
+      opacity 0.3s ease,
+      overlay 0.3s allow-discrete,
+      display 0.3s allow-discrete;
+  }
+  .viewer[open]::backdrop {
+    opacity: 1;
+  }
+  @starting-style {
+    .viewer[open]::backdrop {
+      opacity: 0;
+    }
+  }
+
+  .viewer .window {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1.9fr) minmax(19rem, 1fr);
+    height: 100%;
+  }
+  .viewer button {
+    font: inherit;
+    color: inherit;
+    border: 0;
+    background: none;
+    cursor: pointer;
+  }
+
+  /* ---- the photos ---- */
+  .viewer .pane {
+    position: relative;
+    overflow: hidden;
+    touch-action: pan-y pinch-zoom;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  .viewer .shot {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    padding: 0;
+    transition:
+      transform 0.6s cubic-bezier(0.19, 1, 0.22, 1),
+      width 0.6s cubic-bezier(0.19, 1, 0.22, 1),
+      height 0.6s cubic-bezier(0.19, 1, 0.22, 1);
+  }
+  .viewer .still .shot {
+    transition: none;
+  }
+  .viewer .shot.here {
+    z-index: 1;
+    cursor: zoom-in;
+  }
+  .viewer.wide .shot.here {
+    cursor: zoom-out;
+  }
+  .viewer .shot img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 0.2rem;
+    opacity: 0.72;
+    transition: opacity 0.4s ease;
+  }
+  .viewer .shot.here img,
+  .viewer .shot:hover img {
+    opacity: 1;
+  }
+  .viewer .no {
+    position: absolute;
+    left: 0;
+    bottom: calc(100% + 0.5rem);
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    line-height: 1.3;
+    color: var(--muted);
+    opacity: 0;
+    transition: opacity 0.3s ease;
+  }
+  .viewer .here .no {
+    opacity: 1;
+  }
+
+  /* ---- the words ---- */
+  .viewer .side {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    border-left: 1px solid var(--line);
+  }
+  .viewer .words {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: clamp(4.5rem, 13dvh, 7.5rem) clamp(1.5rem, 3vw, 3rem) 1.5rem;
+  }
+  .viewer .date {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    margin: 0 0 1.1rem;
+    font-family: var(--mono);
+    font-size: 0.85rem;
+    color: var(--muted);
+  }
+  .viewer .badge {
+    font-family: var(--mono);
+  }
+  .viewer h2 {
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: clamp(1.9rem, 3.2vw, 2.9rem);
+    line-height: 1.08;
+    letter-spacing: -0.02em;
+    margin: 0;
+  }
+  .viewer h2.untitled {
+    font-style: italic;
+    color: var(--muted);
+  }
+  .viewer .text {
+    font-family: var(--serif);
+    font-size: 1.12rem;
+    line-height: 1.6;
+    margin-top: 1.5rem;
+  }
+  .viewer .text:empty {
+    display: none;
+  }
+  .viewer .text p {
+    margin: 0 0 1em;
+  }
+  .viewer .gear {
+    white-space: pre-line;
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    line-height: 1.75;
+    color: var(--muted);
+    margin: 1.75rem 0 0;
+  }
+  .viewer [hidden] {
+    display: none;
+  }
+  .viewer .steps {
+    display: flex;
+    justify-content: space-between;
+    padding: 0.6rem clamp(0.9rem, 3vw - 0.6rem, 2.4rem);
+    border-top: 1px solid var(--line);
+    font-size: 0.88rem;
+    color: var(--muted);
+  }
+  .viewer .steps button,
+  .viewer .close {
+    padding: 0.6rem;
+    border-radius: 0.3rem;
+  }
+  .viewer .steps button:hover,
+  .viewer .close:hover {
+    color: var(--accent);
+  }
+  .viewer .close {
+    position: absolute;
+    right: clamp(0.7rem, 2vw, 1.6rem);
+    top: clamp(0.5rem, 1.6vw, 1.2rem);
+    z-index: 2;
+    font-family: var(--serif);
+    font-style: italic;
+    font-size: 1.15rem;
+    line-height: 1;
+  }
+
+  /* the photo alone */
+  .viewer.wide .window {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .viewer.wide .side {
+    display: none;
+  }
+
+  @media (max-width: 52rem) {
+    .viewer .window {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: minmax(0, 1.25fr) minmax(0, 1fr);
+    }
+    .viewer.wide .window {
+      grid-template-rows: minmax(0, 1fr);
+    }
+    .viewer .side {
+      border-left: 0;
+      border-top: 1px solid var(--line);
+    }
+    .viewer .words {
+      padding: 1.25rem 1.25rem 1rem;
+    }
+    .viewer .date {
+      margin-bottom: 0.6rem;
+    }
+    .viewer .text {
+      font-size: 1.05rem;
+      margin-top: 0.8rem;
+    }
+    .viewer .gear {
+      margin-top: 1rem;
+    }
+  }
+  /* a phone on its side keeps the two halves next to each other */
+  @media (max-width: 64rem) and (max-height: 30rem) {
+    .viewer .window {
+      grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+      grid-template-rows: minmax(0, 1fr);
+    }
+    .viewer .side {
+      border-top: 0;
+      border-left: 1px solid var(--line);
+    }
+    .viewer .words {
+      padding-top: 3rem;
+    }
+  }
+</style>

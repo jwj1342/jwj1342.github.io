@@ -124,14 +124,18 @@ The script makes a thumbnail and a large WebP, strips location data, uploads bot
 records each photo in `src/data/photos.json`. Commit that file and deploy.
 Uploading needs `npx wrangler login` once.
 
+A photo opens in a window with its title and a few words beside it. Write those by hand in
+`src/data/photos.json`: `title`, and `text` (a blank line, `\n\n`, starts a new paragraph).
+Both are optional; a photo without a title is called "Untitled".
+
 A dry run leaves the processed photos in `.photos-preview/` (not committed). While that
 folder exists, `npm run dev` shows those photos on the wall in place of the published
 ones; delete it to go back.
 
-The wall has two arrangements of the same photos, Timeline and Surf (`/photos/#surf`
-opens the second directly). Both are in `src/scripts/photo-wall.ts`. They loop without end,
-so this page does not scroll and has no footer. The size of a photo is `--card` in
-`src/pages/photos.astro`.
+The wall has two arrangements of the same photos: Surf, which loops without end, and
+Timeline (`/photos/#timeline` opens it directly), which runs from the newest photo to the
+oldest. Both are in `src/scripts/photo-wall.ts`. The page does not scroll and has no
+footer. The size of a photo is `--card` in `src/pages/photos.astro`.
 
 ### Pop Cat
 
