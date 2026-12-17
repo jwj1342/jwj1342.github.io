@@ -31,6 +31,8 @@ const when = (p: Photo) =>
     : p.year && String(p.year);
 const caption = (p: Photo) => [p.title, when(p), p.camera, p.lens, p.settings].filter(Boolean).join(' · ');
 const short = (p: Photo) => [p.title, when(p)].filter(Boolean).join(' · ');
+// the switch is a small picture of the wall: its bars stand in a row, or ride a wave
+const wave = [0.28, 0.36, 0.3, 0.12, -0.08, -0.2, -0.16, -0.26, -0.4];
 const number = (i: number) => String(i + 1).padStart(2, '0');
 ---
 
@@ -42,20 +44,22 @@ const number = (i: number) => String(i + 1).padStart(2, '0');
       </div>
 
       <header class="head">
-        <p class="eyebrow">Photos</p>
-        <div class="title">
-          <h1>Photo wall</h1>
-          {
-            photos.length > 0 && (
-              <div class="views" role="group" aria-label="Arrange the photos as">
-                <button type="button" data-view="timeline" aria-pressed="true">Timeline</button>
-                <button type="button" data-view="surf" aria-pressed="false">Surf</button>
-              </div>
-            )
-          }
-        </div>
+        <h1>Photo wall</h1>
         <p class="lede">Things I saw and wanted to keep.</p>
-        {preview && <p class="note">Local preview of .photos-preview/, not published</p>}
+        {
+          photos.length > 0 && (
+            <button class="toggle" type="button" role="switch" aria-checked="false" aria-label="Surf view">
+              <span class="side">Timeline</span>
+              <span class="track">
+                {wave.map((y, i) => (
+                  <i style={`--y:${y}rem;--i:${i}`} />
+                ))}
+                <b />
+              </span>
+              <span class="side">Surf</span>
+            </button>
+          )
+        }
       </header>
 
       {
@@ -94,6 +98,7 @@ const number = (i: number) => String(i + 1).padStart(2, '0');
             </div>
             <p class="year-now" aria-hidden="true" />
             <div class="ruler">
+              <span class="hint" aria-hidden="true" />
               <canvas aria-hidden="true" />
               {years.map((y) => (
                 <button type="button" data-index={y.index} aria-label={`Go to ${y.label}`}>
@@ -212,15 +217,6 @@ const number = (i: number) => String(i + 1).padStart(2, '0');
     padding: clamp(1.25rem, 4.5svh, 3rem) var(--gutter) 0;
     pointer-events: none; /* photos may pass underneath */
   }
-  .head .eyebrow {
-    margin-bottom: 0.6rem;
-  }
-  .title {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.75rem 1.75rem;
-  }
   h1 {
     font-family: var(--serif);
     font-weight: 400;
@@ -236,38 +232,79 @@ const number = (i: number) => String(i + 1).padStart(2, '0');
     color: var(--muted);
     margin: 0.6rem 0 0;
   }
-  .note {
-    font-family: var(--mono);
-    font-size: 0.75rem;
-    color: var(--accent-2);
-    margin: 0.4rem 0 0;
-  }
-  .views {
+  /* ---- the switch between the two views ---- */
+  .toggle {
     display: none;
-    gap: 0.4rem;
-    pointer-events: auto;
-  }
-  .live .views {
-    display: flex;
-  }
-  .views button {
-    font: inherit;
-    font-size: 0.82rem;
-    line-height: 1;
-    padding: 0.6rem 0.85rem;
-    border: 1px solid var(--line);
-    border-radius: 2rem;
-    background: color-mix(in srgb, var(--bg) 70%, transparent);
+    align-items: center;
+    gap: 0.7rem;
+    margin: 0.7rem 0 0 -0.3rem;
+    padding: 0.45rem 0.3rem;
+    border: 0;
+    border-radius: 0.5rem;
+    background: none;
     color: var(--muted);
+    font-family: var(--serif);
+    font-style: italic;
+    font-size: 1.15rem;
+    line-height: 1;
     cursor: pointer;
+    pointer-events: auto;
+    -webkit-tap-highlight-color: transparent;
   }
-  .views button:hover {
+  .live .toggle {
+    display: inline-flex;
+  }
+  .side {
+    transition: color 0.4s ease;
+  }
+  .live[data-view='timeline'] .side:first-child,
+  .live[data-view='surf'] .side:last-child {
     color: var(--ink);
   }
-  .views button[aria-pressed='true'] {
-    background: var(--accent-soft);
+  .track {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 4.75rem;
+    height: 1.95rem;
+    padding: 0 0.6rem;
+    border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--line));
+    border-radius: 1rem;
+    background: color-mix(in srgb, var(--bg) 72%, transparent);
+    transition: border-color 0.3s ease;
+  }
+  .toggle:hover .track {
     border-color: var(--accent);
-    color: var(--ink);
+  }
+  .track i {
+    width: 2px;
+    height: 0.6rem;
+    border-radius: 1px;
+    background: var(--accent);
+    opacity: 0.5;
+    transition: transform 0.6s cubic-bezier(0.3, 1.3, 0.5, 1) calc(var(--i) * 25ms);
+  }
+  .live[data-view='surf'] .track i {
+    transform: translateY(var(--y));
+  }
+  .track b {
+    position: absolute;
+    left: 0.2rem;
+    top: calc(50% - 0.7rem);
+    width: 1.4rem;
+    height: 1.4rem;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 0 3px var(--bg);
+    transition:
+      transform 0.6s cubic-bezier(0.3, 1.15, 0.5, 1),
+      background-color 0.6s ease;
+  }
+  /* on the wave it is the sun of "Impression, Sunrise" */
+  .live[data-view='surf'] .track b {
+    transform: translateX(calc(4.75rem - 1.4rem - 0.4rem - 2px));
+    background: var(--accent-2);
   }
 
   /* ---- the photos: a plain sideways strip until the script takes over ---- */
@@ -345,7 +382,7 @@ const number = (i: number) => String(i + 1).padStart(2, '0');
     display: none;
   }
   .live .dragging,
-  .live .dragging .space,
+  .live .dragging :is(.space, .ruler),
   .live .dragging .frame {
     cursor: grabbing;
   }
@@ -398,7 +435,10 @@ const number = (i: number) => String(i + 1).padStart(2, '0');
     inset: auto 0 0;
     height: 4.6rem;
     z-index: 2;
-    pointer-events: none;
+    cursor: pointer;
+    touch-action: pinch-zoom;
+    -webkit-user-select: none;
+    user-select: none;
   }
   .live .ruler {
     display: block;
@@ -427,7 +467,18 @@ const number = (i: number) => String(i + 1).padStart(2, '0');
     line-height: 1.2;
     color: var(--muted);
     cursor: pointer;
-    pointer-events: auto;
+  }
+  .hint {
+    position: absolute;
+    left: 0;
+    bottom: calc(100% + 0.3rem);
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    line-height: 1.2;
+    white-space: nowrap;
+    color: var(--ink);
+    opacity: 0;
+    pointer-events: none;
   }
   .ruler button:hover {
     color: var(--accent);
@@ -452,7 +503,14 @@ const number = (i: number) => String(i + 1).padStart(2, '0');
     .stage {
       --middle: 56%;
     }
-    .head .eyebrow,
+    .head {
+      display: flex;
+      align-items: center;
+      gap: 1.5rem;
+    }
+    .toggle {
+      margin-top: 0;
+    }
     .lede {
       display: none;
     }

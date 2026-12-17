@@ -9,6 +9,10 @@
  * the wall eases towards it. Each photo gets a place in both arrangements and is drawn at
  * the mix of the two, which is what makes switching between them a morph.
  *
+ * A single slow sine wave runs through the ribbon. At rest it is barely there; its height
+ * follows how far the wall still has to go, so a quick swipe bends the ribbon into an S
+ * that flattens out by itself as the photos arrive. Nothing else reacts to speed.
+ *
  * A set too small to go around the screen is repeated with copies (class `copy`), which
  * are hidden from the keyboard and from screen readers.
  *
@@ -16,7 +20,9 @@
  */
 type View = 'timeline' | 'surf';
 
-const WHEEL_PER_PHOTO = 150; // px of wheel travel that moves the wall on by one photo
+// px of wheel travel that moves the wall on by one photo
+const WHEEL: Record<View, number> = { timeline: 100, surf: 130 };
+const DRAG = { mouse: 2, touch: 2.4 }; // the photos move this much further than the hand
 const MORPH_MS = 1100;
 const TICK = 11; // px between marks on the ruler
 const GAP = 1.07; // timeline: distance between photos, in photo widths
@@ -41,8 +47,10 @@ export function photoWall(section: HTMLElement): PhotoWall {
   const originals = [...section.querySelectorAll<HTMLAnchorElement>('.frame')];
   const ruler = section.querySelector<HTMLCanvasElement>('.ruler canvas')!;
   const years = [...section.querySelectorAll<HTMLButtonElement>('.ruler button')];
+  const bar = section.querySelector<HTMLElement>('.ruler')!;
+  const hint = section.querySelector<HTMLElement>('.hint')!;
   const yearNow = section.querySelector<HTMLElement>('.year-now')!;
-  const switches = [...section.querySelectorAll<HTMLButtonElement>('button[data-view]')];
+  const toggle = section.querySelector<HTMLButtonElement>('.toggle')!;
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const count = originals.length;
 
@@ -50,8 +58,15 @@ export function photoWall(section: HTMLElement): PhotoWall {
   let view: View = location.hash === '#surf' ? 'surf' : 'timeline';
   let mix = view === 'surf' ? 1 : 0; // 0 = timeline, 1 = surf
   let target = 0; // where the wall is heading: a photo's index, unbounded in both directions
+  let aim = 0; // follows `target`, and `pos` follows it: that way a flick gathers speed
   let pos = 0; // where it is now
+  let easing = 150; // ms; longer for a jump across the wall than for following the hand
   let lean = 0; // how far the photos tilt into the movement, -1 to 1
+  let phase = 0; // of the wave
+  let hover = 0; // the bump in the ruler under the pointer: how far it is up, and where
+  let hoverTo = 0;
+  let hoverX = 0;
+  let hoverXTo = 0;
   let active = -1;
   let hovered = -1;
   let frame = 0;
@@ -62,9 +77,16 @@ export function photoWall(section: HTMLElement): PhotoWall {
   let height = 0;
   let card = 0;
   let spacing = 0; // between prints on the wave
+  let perPhoto = TICK; // on the ruler
 
   function goTo(index: number) {
     target += around(index - target, count);
+    easing = 260;
+    wake();
+  }
+  function move(by: number) {
+    target += by;
+    easing = 150;
     wake();
   }
 
@@ -79,6 +101,8 @@ export function photoWall(section: HTMLElement): PhotoWall {
     spacing = card * OVERLAP * clamp(across / (card * OVERLAP) / count, 1, 2.2);
     const needed = Math.max(across / spacing, (width + card * 2) / (card * GAP));
     fill(Math.ceil(needed / count));
+    // long enough for one turn of the loop to span the stage, so no year shows twice
+    perPhoto = Math.max(4, Math.ceil((width + 120) / count / TICK)) * TICK;
 
     const dpr = Math.min(devicePixelRatio || 1, 2);
     ruler.width = Math.round(width * dpr);
@@ -107,13 +131,21 @@ export function photoWall(section: HTMLElement): PhotoWall {
     const dt = before ? Math.min(64, now - before) : 16;
     before = now;
 
-    const gap = target - pos;
-    pos = calm.matches || Math.abs(gap) < 0.0005 ? target : pos + gap * (1 - Math.exp(-dt / 130));
+    aim += (target - aim) * (1 - Math.exp(-dt / 50));
+    pos += (aim - pos) * (1 - Math.exp(-dt / easing));
+    if (calm.matches || (Math.abs(target - pos) < 0.0005 && Math.abs(target - aim) < 0.0005)) pos = aim = target;
     // The target jumps with every notch of the wheel. Following it directly would jolt the
     // photos, so the tilt builds up and dies down on its own, slower, time.
     const push = calm.matches ? 0 : clamp((target - pos) / 4, -1, 1);
     lean += (push - lean) * (1 - Math.exp(-dt / 260));
     if (calm.matches || (push === 0 && Math.abs(lean) < 0.002)) lean = 0;
+
+    const flowing = !calm.matches && view === 'surf' && !document.querySelector('.pswp');
+    if (flowing) phase += dt * 0.0011;
+    // Measured from `aim`, which unlike `target` never jumps. Going back, the wave first
+    // flattens and then bends the other way.
+    const swell = calm.matches ? 0 : height * 0.013 * (1 + 9 * Math.tanh((aim - pos) / 9));
+    const bumping = bump(dt);
 
     const goal = view === 'surf' ? 1 : 0;
     const stepMix = dt / MORPH_MS;
@@ -136,10 +168,9 @@ export function photoWall(section: HTMLElement): PhotoWall {
       const m = ease(clamp(mix * 1.35 - Math.min(0.35, Math.abs(d) * 0.03), 0, 1));
 
       const x = lerp(x1, d * spacing, m);
-      // the wave keeps its shape and the photos ride along it, however fast they go
-      const swell = Math.sin(d * 0.62) * height * 0.012;
-      const y = lerp(0, -height * 0.04 - t * rise - t * Math.abs(t) * rise * 0.2 + swell, m);
-      const turn = lerp(lean * 12, -57 + lean * 4, m);
+      const wave = Math.sin(phase - t * Math.PI) * swell;
+      const y = lerp(0, -height * 0.04 - t * rise - t * Math.abs(t) * rise * 0.2 + wave, m);
+      const turn = lerp(lean * 12, -57, m);
       const lift = Math.sin(m * Math.PI) * card * 0.35; // swings out over the page while it morphs
       el.style.transform = `translate(-50%, -50%) translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, ${lift.toFixed(2)}px) rotateY(${turn.toFixed(2)}deg)`;
     }
@@ -153,9 +184,25 @@ export function photoWall(section: HTMLElement): PhotoWall {
     }
     if (mix < 1) drawRuler();
 
-    if (target !== pos || mix !== goal || lean !== 0) wake();
+    if (target !== pos || mix !== goal || lean !== 0 || flowing || bumping) wake();
     else before = 0;
   }
+
+  /** Ease the bump in the ruler; true while it is still moving. */
+  function bump(dt: number) {
+    const f = calm.matches ? 1 : 1 - Math.exp(-dt / 90);
+    hover += (hoverTo - hover) * f;
+    hoverX += (hoverXTo - hoverX) * f;
+    if (Math.abs(hoverTo - hover) < 0.005 && Math.abs(hoverXTo - hoverX) < 0.3) {
+      hover = hoverTo;
+      hoverX = hoverXTo;
+      return false;
+    }
+    return true;
+  }
+
+  /** The photo at a point along the ruler. */
+  const onRuler = (x: number) => Math.round(pos + (x - width / 2) / perPhoto);
 
   /** Marks along the bottom, sliding past a fixed needle: a tall one where a year begins. */
   function drawRuler() {
@@ -164,9 +211,7 @@ export function photoWall(section: HTMLElement): PhotoWall {
     const css = getComputedStyle(stage);
     const dpr = ruler.width / width;
     const h = ruler.height / dpr;
-    // long enough for one turn of the loop to span the stage, so no year shows twice
-    const marks = Math.max(4, Math.ceil((width + 120) / count / TICK));
-    const perPhoto = marks * TICK;
+    const marks = perPhoto / TICK;
     const total = marks * count;
     const needle = width / 2;
     const origin = needle - pos * perPhoto; // where photo 0 sits
@@ -178,9 +223,10 @@ export function photoWall(section: HTMLElement): PhotoWall {
     for (let k = Math.ceil(-origin / TICK); k <= (width - origin) / TICK; k++) {
       const x = origin + k * TICK;
       const near = Math.exp(-(((x - needle) / 46) ** 2));
+      const under = hover * Math.exp(-(((x - hoverX) / 38) ** 2));
       const tall = starts.has(mod(k, total));
-      ctx.globalAlpha = 0.38 + 0.5 * Math.max(near, tall ? 0.7 : 0);
-      const len = 9 + (tall ? 12 : 0) + near * 13;
+      ctx.globalAlpha = 0.38 + 0.5 * Math.max(near, under, tall ? 0.7 : 0);
+      const len = 9 + (tall ? 12 : 0) + Math.max(near * 13, under * 15 * (tall ? 0.5 : 1));
       ctx.fillRect(Math.round(x * dpr) / dpr, h - len, 1, len);
     }
     ctx.globalAlpha = 1;
@@ -192,6 +238,10 @@ export function photoWall(section: HTMLElement): PhotoWall {
       y.style.transform = `translateX(${x.toFixed(1)}px)`;
       y.classList.toggle('away', x < -60 || x > width);
     }
+    const el = originals[mod(onRuler(hoverX), count)];
+    hint.textContent = el.querySelector('.cap')?.textContent ?? '';
+    hint.style.opacity = String(hover);
+    hint.style.transform = `translateX(${clamp(hoverX, 70, width - 70).toFixed(1)}px) translateX(-50%)`;
   }
 
   function describe() {
@@ -206,17 +256,15 @@ export function photoWall(section: HTMLElement): PhotoWall {
   function show(next: View) {
     view = next;
     section.dataset.view = next;
-    for (const b of switches) b.setAttribute('aria-pressed', String(b.dataset.view === next));
+    toggle.setAttribute('aria-checked', String(next === 'surf'));
     wake();
   }
 
   /* ---- input ---- */
-  for (const b of switches) {
-    b.addEventListener('click', () => {
-      show(b.dataset.view as View);
-      history.replaceState(history.state, '', view === 'surf' ? '#surf' : location.pathname + location.search);
-    });
-  }
+  toggle.addEventListener('click', () => {
+    show(view === 'surf' ? 'timeline' : 'surf');
+    history.replaceState(history.state, '', view === 'surf' ? '#surf' : location.pathname + location.search);
+  });
   addEventListener('hashchange', () => show(location.hash === '#surf' ? 'surf' : 'timeline'));
   for (const y of years) y.addEventListener('click', () => goTo(Number(y.dataset.index)));
 
@@ -245,8 +293,7 @@ export function photoWall(section: HTMLElement): PhotoWall {
       e.preventDefault();
       const unit = e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? height : 1;
       const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
-      target += (delta * unit) / WHEEL_PER_PHOTO;
-      wake();
+      move((delta * unit) / WHEEL[view]);
     },
     { passive: false },
   );
@@ -259,54 +306,63 @@ export function photoWall(section: HTMLElement): PhotoWall {
     if (document.querySelector('.pswp') || (on && on !== document.body && !section.contains(on))) return;
     e.preventDefault();
     if (e.key === 'Home') goTo(0);
-    else {
-      target = Math.round(target) + steps[e.key];
-      wake();
-    }
+    else move(Math.round(target) + steps[e.key] - target);
   });
 
-  // Drag or swipe, sideways or up and down; the photo under the pointer goes along with it.
-  let drag: { id: number; x: number; y: number; axis?: 'x' | 'y'; v: number; at: number } | undefined;
+  // Dragging counts sideways only. On a touch screen an upward swipe also moves on, as
+  // there is no wheel and people expect to scroll.
+  let drag: { id: number; x: number; y: number; axis?: 'x' | 'y' } | undefined;
   let swallowClick = false;
-  space.addEventListener('pointerdown', (e) => {
-    swallowClick = false;
-    if (e.button !== 0 || !e.isPrimary) return;
-    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, v: 0, at: e.timeStamp };
+
+  function draggable(el: HTMLElement, pxPerPhoto: (touch: boolean) => number) {
+    el.addEventListener('pointerdown', (e) => {
+      swallowClick = false;
+      if (e.button !== 0 || !e.isPrimary) return;
+      drag = { id: e.pointerId, x: e.clientX, y: e.clientY };
+    });
+    el.addEventListener('pointermove', (e) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      const touch = e.pointerType === 'touch';
+      const dx = e.clientX - drag.x;
+      const dy = e.clientY - drag.y;
+      if (!drag.axis) {
+        if (Math.hypot(dx, dy) < 6) return;
+        drag.axis = touch && Math.abs(dy) > Math.abs(dx) ? 'y' : 'x';
+        el.setPointerCapture(e.pointerId);
+        stage.classList.add('dragging');
+      } else move(-(drag.axis === 'x' ? dx : dy) / pxPerPhoto(touch));
+      drag.x = e.clientX;
+      drag.y = e.clientY;
+    });
+    const release = (e: PointerEvent) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      if (drag.axis) {
+        swallowClick = e.type === 'pointerup';
+        stage.classList.remove('dragging');
+      }
+      drag = undefined;
+    };
+    el.addEventListener('pointerup', release);
+    el.addEventListener('pointercancel', release);
+  }
+  draggable(space, (touch) => (view === 'surf' ? spacing : card * GAP) / (touch ? DRAG.touch : DRAG.mouse));
+  draggable(bar, () => Math.min(perPhoto, 50));
+
+  // The ruler rises under the pointer, and a click goes to the photo at that point.
+  bar.addEventListener('pointermove', (e) => {
+    if (e.pointerType !== 'mouse') return;
+    if (hoverTo === 0 && hover < 0.05) hoverX = e.clientX; // come up here, do not slide in
+    hoverXTo = e.clientX;
+    hoverTo = drag?.axis ? 0 : 1;
+    wake();
   });
-  space.addEventListener('pointermove', (e) => {
-    if (!drag || e.pointerId !== drag.id) return;
-    const dx = e.clientX - drag.x;
-    const dy = e.clientY - drag.y;
-    if (!drag.axis) {
-      if (Math.hypot(dx, dy) < 6) return;
-      drag.axis = Math.abs(dx) >= Math.abs(dy) ? 'x' : 'y';
-      space.setPointerCapture(e.pointerId);
-      stage.classList.add('dragging');
-    } else {
-      // on the wave, forward is down and to the left; on the strip, up means forward
-      const px = drag.axis === 'x' ? -dx : view === 'surf' ? dy : -dy;
-      const moved = px / (view === 'surf' ? spacing : card * GAP);
-      drag.v = lerp(drag.v, moved / Math.max(1, e.timeStamp - drag.at), 0.4);
-      target += moved;
-      wake();
-    }
-    drag.x = e.clientX;
-    drag.y = e.clientY;
-    drag.at = e.timeStamp;
+  bar.addEventListener('pointerleave', () => {
+    hoverTo = 0;
+    wake();
   });
-  const release = (e: PointerEvent) => {
-    if (!drag || e.pointerId !== drag.id) return;
-    if (drag.axis) {
-      swallowClick = e.type === 'pointerup';
-      stage.classList.remove('dragging');
-      // a flick carries on: move the target ahead and let the easing in draw() glide there
-      if (swallowClick && e.timeStamp - drag.at < 60 && !calm.matches) target += clamp(drag.v * 180, -6, 6);
-      wake();
-    }
-    drag = undefined;
-  };
-  space.addEventListener('pointerup', release);
-  space.addEventListener('pointercancel', release);
+  bar.addEventListener('click', (e) => {
+    if (!(e.target as Element).closest('button')) goTo(onRuler(e.clientX));
+  });
   section.addEventListener(
     'click',
     (e) => {
