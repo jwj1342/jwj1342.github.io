@@ -22,12 +22,13 @@ const data = JSON.stringify(photos).replaceAll('<', '\\u003c');
         <div class="text"></div>
         <p class="gear"></p>
       </div>
-      <div class="steps">
-        <button class="prev" type="button"><span aria-hidden="true">←</span> Previous</button>
-        <button class="next" type="button">Next <span aria-hidden="true">→</span></button>
-      </div>
     </div>
-    <button class="close" type="button" autofocus>Close</button>
+    <button class="close" type="button" autofocus>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+        <path d="M6 6l12 12M18 6L6 18"></path>
+      </svg>
+      Close
+    </button>
   </div>
   <script is:inline type="application/json" set:html={data} />
 </dialog>
@@ -216,32 +217,33 @@ const data = JSON.stringify(photos).replaceAll('<', '\\u003c');
   .viewer [hidden] {
     display: none;
   }
-  .viewer .steps {
-    display: flex;
-    justify-content: space-between;
-    padding: 0.6rem clamp(0.9rem, 3vw - 0.6rem, 2.4rem);
-    border-top: 1px solid var(--line);
-    font-size: 0.88rem;
-    color: var(--muted);
-  }
-  .viewer .steps button,
-  .viewer .close {
-    padding: 0.6rem;
-    border-radius: 0.3rem;
-  }
-  .viewer .steps button:hover,
-  .viewer .close:hover {
-    color: var(--accent);
-  }
   .viewer .close {
     position: absolute;
     right: clamp(0.7rem, 2vw, 1.6rem);
     top: clamp(0.5rem, 1.6vw, 1.2rem);
     z-index: 2;
-    font-family: var(--serif);
-    font-style: italic;
-    font-size: 1.15rem;
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    height: 2.5rem;
+    padding: 0 1.1rem 0 0.85rem;
+    border: 1px solid color-mix(in srgb, var(--ink) 45%, transparent);
+    border-radius: 2rem;
+    background: var(--surface);
+    font-size: 0.95rem;
+    font-weight: 500;
     line-height: 1;
+    transition:
+      background 0.2s ease,
+      color 0.2s ease;
+  }
+  .viewer .close:hover {
+    background: var(--ink);
+    color: var(--bg);
+  }
+  .viewer .close svg {
+    width: 1.05rem;
+    height: 1.05rem;
   }
 
   /* the photo alone */

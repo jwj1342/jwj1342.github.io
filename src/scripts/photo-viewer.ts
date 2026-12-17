@@ -74,7 +74,7 @@ export function photoViewer(dialog: HTMLDialogElement, onClose: (index: number) 
   function layout() {
     const w = pane.clientWidth;
     const h = pane.clientHeight;
-    if (!w || !h) return;
+    if (!w || !h || !slides.size) return;
     const peep = Math.min(96, Math.max(30, w * 0.11));
     const gap = Math.min(GAP, w * 0.04);
     const size = (key: number) => {
@@ -105,7 +105,10 @@ export function photoViewer(dialog: HTMLDialogElement, onClose: (index: number) 
       if (slides.has(key)) continue;
       const el = slide(key);
       slides.set(key, el);
-      pane.append(el);
+      // in order, so that Tab goes from left to right
+      const before = slides.get(key - 1);
+      if (before) before.after(el);
+      else pane.prepend(el);
     }
     for (const [key, el] of slides) {
       const k = key - current;
@@ -117,8 +120,8 @@ export function photoViewer(dialog: HTMLDialogElement, onClose: (index: number) 
         continue;
       }
       el.classList.toggle('here', k === 0);
-      el.tabIndex = k === 0 ? 0 : -1; // Previous and Next do the same for the keyboard
-      el.setAttribute('aria-label', k === 0 ? 'Enlarge or reduce the photo' : `Photo ${mod(key, photos.length) + 1}`);
+      el.tabIndex = Math.abs(k) <= 1 ? 0 : -1; // the others are out of sight
+      el.setAttribute('aria-label', k === 0 ? 'Enlarge or reduce the photo' : k < 0 ? 'Previous photo' : 'Next photo');
     }
     layout();
     sharpen(current);
@@ -156,8 +159,6 @@ export function photoViewer(dialog: HTMLDialogElement, onClose: (index: number) 
     show();
   }
 
-  $('.prev').addEventListener('click', () => go(-1));
-  $('.next').addEventListener('click', () => go(1));
   $('.close').addEventListener('click', () => dialog.close());
   dialog.addEventListener('keydown', (e) => {
     if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
@@ -169,12 +170,7 @@ export function photoViewer(dialog: HTMLDialogElement, onClose: (index: number) 
   dialog.addEventListener('click', (e) => {
     if (e.target === dialog) dialog.close();
   });
-  dialog.addEventListener('close', () => {
-    onClose(mod(current, photos.length));
-    slides.forEach((el) => el.remove());
-    slides.clear();
-    dialog.classList.remove('wide');
-  });
+  dialog.addEventListener('close', () => onClose(mod(current, photos.length)));
 
   // swipe, or drag with the mouse
   let from: number | undefined;
@@ -197,6 +193,10 @@ export function photoViewer(dialog: HTMLDialogElement, onClose: (index: number) 
 
   return {
     open(index: number) {
+      // what was left from last time stayed until now, so that it could fade out
+      slides.forEach((el) => el.remove());
+      slides.clear();
+      dialog.classList.remove('wide');
       current = index;
       dialog.showModal();
       pane.classList.add('still'); // first placed, then animated from there on
