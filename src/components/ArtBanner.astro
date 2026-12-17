@@ -12,10 +12,8 @@ interface Props {
   title: string;
   /** CSS object-position, to choose which part of the painting shows */
   focus?: string;
-  /** Match pages whose content column is wider than usual (the photo wall). */
-  wide?: boolean;
 }
-const { image, title, focus = '50% 50%', wide = false } = Astro.props;
+const { image, title, focus = '50% 50%' } = Astro.props;
 ---
 
 <div class="art" aria-hidden="true">
@@ -30,7 +28,7 @@ const { image, title, focus = '50% 50%', wide = false } = Astro.props;
     style={`object-position:${focus}`}
   />
 </div>
-<p class:list={['wrap', 'credit', { wide }]}>
+<p class="wrap credit">
   <span>{title}</span>
 </p>
 
@@ -70,9 +68,6 @@ const { image, title, focus = '50% 50%', wide = false } = Astro.props;
     font-size: 0.82rem;
     color: var(--muted);
     opacity: 0.7;
-  }
-  .credit.wide {
-    --measure: 84rem;
   }
   .credit span {
     padding: 0.15rem 0;

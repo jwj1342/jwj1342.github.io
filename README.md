@@ -28,6 +28,7 @@ Requires Node 22.12 or newer.
 | Career timeline (homepage) | `src/data/career.ts` |
 | Life achievements (Misc) | `src/data/achievements.json`; icons in `src/data/pixel-icons.ts` |
 | Footprints globe (Misc) | `src/data/footprints.json`: one line per place |
+| Photos | `src/data/photos.json`; see "Add photos" below |
 | Visitor map (homepage) | drawn from the visitor log; nothing to edit. See "Visitors and logs" below |
 | Pop Cat (chat in the corner) | `src/data/popcat.ts`: model, one-tap questions, extra facts, pronouns |
 | CV | `public/files/CV_Wenjia_Jiang.pdf` (keep the file name; it is linked from outside) |
@@ -111,31 +112,58 @@ cup, map, mic, note, news, scroll. The fields are described in full at the top o
 
 ### Add photos
 
-Photos live in the R2 bucket `wenjia-photos` (served from `photos.wenjia.me`), not in Git.
+Photos live in the R2 bucket `wenjia-photos` (served from `photos.wenjia.me`), not in git.
+Putting some on the wall takes three steps:
 
 ```bash
-npm run photos:add -- ~/Pictures/some-folder --title "Optional caption"
-npm run photos:add -- ~/Pictures/some-folder --dry-run   # upload nothing; see them on the wall in `npm run dev`
-npm run photos:remove -- <id>                # take one down (ids are in src/data/photos.json)
-npm run photos:remove -- --title "Placeholder"   # take down every photo with that caption
+npm run photos:add -- ~/Pictures/some-folder    # 1. prepare them as drafts; uploads nothing
+npm run dev                                     # 2. see them on the wall, write titles and texts
+npm run photos:publish                          # 3. upload them, then commit and push
 ```
 
-The script makes a thumbnail and a large WebP, strips location data, uploads both, and
-records each photo in `src/data/photos.json`. Commit that file and deploy.
-Uploading needs `npx wrangler login` once.
+1. `photos:add` takes files and folders, also as Windows paths in quotes, and reads JPEG,
+   PNG, WebP, TIFF, AVIF and HEIC (iPhone). It makes a thumbnail and a large WebP of each,
+   without the location data, and fills in what the photo knows: date, camera, and the title
+   and description given in a photo app. A file with a name of its own ("River in fog.jpg")
+   gets that as its title. `--title "Caption"` and `--date 2026-07` set them for all.
+2. The drafts are in `.photos-draft/` (not committed). Edit `title`, `text` and `date` in
+   its `photos.json`; the page reloads when you save. To drop a draft, delete its entry.
+3. `photos:publish` asks first, as uploaded photos are public. It moves the entries to
+   `src/data/photos.json`; if it is interrupted, run it again. It needs
+   `npx wrangler login` once.
 
-A photo opens in a window with its title and a few words beside it. Write those by hand in
-`src/data/photos.json`: `title`, and `text` (a blank line, `\n\n`, starts a new paragraph).
-Both are optional; a photo without a title is called "Untitled".
+An entry looks like this; `src/data/photos.ts` describes every field and checks them when
+the site is built. `title`, `text` and `date` are yours to change at any time, also after publishing:
 
-A dry run leaves the processed photos in `.photos-preview/` (not committed). While that
-folder exists, `npm run dev` shows those photos on the wall in place of the published
-ones; delete it to go back.
+```json
+{
+  "id": "bdb25069ad6b",
+  "title": "Harbour at dawn",
+  "text": ["One paragraph.", "And another; for a single one the list is not needed."],
+  "date": "2025-12-01T05:00",
+  "camera": "FUJIFILM X-T5",
+  "settings": "35mm f/2 1/500s ISO 200",
+  "width": 2400,
+  "height": 1600,
+  "color": "#486888"
+}
+```
+
+To take photos down again:
+
+```bash
+npm run photos:remove -- <id>                    # ids are in src/data/photos.json
+npm run photos:remove -- --title "Placeholder"   # every photo with that title
+```
 
 The wall has two arrangements of the same photos: Surf, which loops without end, and
 Timeline (`/photos/#timeline` opens it directly), which runs from the newest photo to the
-oldest. Both are in `src/scripts/photo-wall.ts`. The page does not scroll and has no
-footer. The size of a photo is `--card` in `src/pages/photos.astro`.
+oldest. The page does not scroll and has no footer. Where things are:
+
+- `src/components/PhotoWall.astro`: the wall's markup and looks (`--card` is the size of a
+  photo); `src/scripts/photo-wall.ts` moves it, `photo-ruler.ts` is the ruler under Timeline
+- `src/components/PhotoViewer.astro` and `src/scripts/photo-viewer.ts`: the window
+- `src/pages/photos.astro`: connects the two
 
 ### Pop Cat
 

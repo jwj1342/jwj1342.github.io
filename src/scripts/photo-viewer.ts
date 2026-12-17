@@ -6,28 +6,18 @@
  * Like the wall it goes round without end, so `current` is unbounded and a slide's key is
  * its place in that endless row, not the photo's index.
  */
-export interface ViewerPhoto {
-  thumb: string;
-  full: string;
-  width: number;
-  height: number;
-  color?: string;
-  title?: string;
-  text?: string;
-  year?: string;
-  month?: string;
-  gear: string[];
-}
+import type { Photo } from '../data/photos';
+import { draggable } from './drag';
+import { clamp, mod } from './math';
 
 const NEIGHBOUR = 0.5; // size of the photos at the sides, next to the one in the middle
 const GAP = 26; // px between them
 const SIDES = 3; // slides kept on either side
-
-const mod = (v: number, n: number) => ((v % n) + n) % n;
+const SWIPE = 40; // px of dragging that turn to the next photo
 
 export function photoViewer(dialog: HTMLDialogElement, onClose: (index: number) => void) {
   const $ = <T extends HTMLElement>(selector: string) => dialog.querySelector<T>(selector)!;
-  const photos: ViewerPhoto[] = JSON.parse($('script[type="application/json"]').textContent!);
+  const photos: Photo[] = JSON.parse($('script[type="application/json"]').textContent!);
   const pane = $('.pane');
   const words = $('.words');
   const slides = new Map<number, HTMLButtonElement>();
@@ -42,15 +32,14 @@ export function photoViewer(dialog: HTMLDialogElement, onClose: (index: number) 
     el.className = 'shot';
     const no = document.createElement('span');
     no.className = 'no';
-    no.textContent = String(mod(key, photos.length) + 1).padStart(2, '0');
+    no.textContent = p.no;
     const img = document.createElement('img');
     img.src = p.thumb;
     img.alt = '';
     img.draggable = false;
-    if (p.color) img.style.background = p.color;
+    img.style.background = p.color;
     el.append(no, img);
     el.addEventListener('click', () => {
-      if (swiped) return;
       if (key === current) dialog.classList.toggle('wide');
       else go(key - current);
       layout();
@@ -75,7 +64,7 @@ export function photoViewer(dialog: HTMLDialogElement, onClose: (index: number) 
     const w = pane.clientWidth;
     const h = pane.clientHeight;
     if (!w || !h || !slides.size) return;
-    const peep = Math.min(96, Math.max(30, w * 0.11));
+    const peep = clamp(w * 0.11, 30, 96);
     const gap = Math.min(GAP, w * 0.04);
     const size = (key: number) => {
       const p = photo(key);
@@ -140,12 +129,7 @@ export function photoViewer(dialog: HTMLDialogElement, onClose: (index: number) 
     set('h2', p.title || 'Untitled');
     $('h2').classList.toggle('untitled', !p.title);
     set('.gear', p.gear.join('\n'));
-    $('.text').replaceChildren(
-      ...(p.text ?? '')
-        .split(/\n\s*\n/)
-        .filter(Boolean)
-        .map((t) => Object.assign(document.createElement('p'), { textContent: t.trim() })),
-    );
+    $('.text').replaceChildren(...p.text.map((t) => Object.assign(document.createElement('p'), { textContent: t })));
     words.scrollTop = 0;
     // let the words arrive with the photo
     words.getAnimations().forEach((a) => a.cancel());
@@ -173,21 +157,16 @@ export function photoViewer(dialog: HTMLDialogElement, onClose: (index: number) 
   dialog.addEventListener('close', () => onClose(mod(current, photos.length)));
 
   // swipe, or drag with the mouse
-  let from: number | undefined;
-  let swiped = false;
-  pane.addEventListener('pointerdown', (e) => {
-    swiped = false;
-    from = e.isPrimary && e.button === 0 ? e.clientX : undefined;
+  let swiped = 0;
+  draggable(pane, {
+    move(px, axis) {
+      if (axis === 'x') swiped += px;
+    },
+    end() {
+      if (Math.abs(swiped) >= SWIPE) go(swiped < 0 ? 1 : -1);
+      swiped = 0;
+    },
   });
-  addEventListener('pointerup', (e) => {
-    if (from === undefined || !e.isPrimary) return;
-    const dx = e.clientX - from;
-    from = undefined;
-    if (!dialog.open || Math.abs(dx) < 40) return;
-    swiped = true; // the click that follows is not meant for the photo under it
-    go(dx < 0 ? 1 : -1);
-  });
-  addEventListener('pointercancel', () => (from = undefined));
 
   new ResizeObserver(layout).observe(pane);
 

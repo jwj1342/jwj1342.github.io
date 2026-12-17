@@ -10,4 +10,4 @@ dist/
 logs-backup*.sql
 # local photo originals, never committed
 photos-inbox/
-.photos-preview/
+.photos-draft/

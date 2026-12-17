@@ -3,10 +3,10 @@
  * The window a photo on the wall opens in (behaviour in src/scripts/photo-viewer.ts).
  * The slides are made by the script, so the styles are global, under `.viewer`.
  */
-import type { ViewerPhoto } from '../scripts/photo-viewer';
+import type { Photo } from '../data/photos';
 
 interface Props {
-  photos: ViewerPhoto[];
+  photos: Photo[];
 }
 const { photos } = Astro.props;
 const data = JSON.stringify(photos).replaceAll('<', '\\u003c');

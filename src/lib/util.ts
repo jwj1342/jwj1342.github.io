@@ -17,24 +17,3 @@ export async function getTranslations() {
 }
 
 export const htmlLang = (lang: 'en' | 'zh') => (lang === 'zh' ? 'zh-CN' : 'en');
-
-export interface Photo {
-  id: string;
-  width: number;
-  height: number;
-  /** Paths relative to the photo bucket base URL. */
-  thumb: string;
-  full: string;
-  fullWidth: number;
-  fullHeight: number;
-  color?: string;
-  title?: string;
-  /** A few words about the photo, shown beside it; a blank line starts a new paragraph. */
-  text?: string;
-  /** Set by hand when the photo has no capture date; otherwise taken from `takenAt`. */
-  year?: number;
-  takenAt?: string;
-  camera?: string;
-  lens?: string;
-  settings?: string;
-}
