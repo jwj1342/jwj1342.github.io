@@ -14,7 +14,8 @@
  *   file           the name of the file it was made from, to know it by
  *   uploaded       whether its files are in the bucket yet, or still in .photos-draft/
  *   width, height  of the large one
- *   color          its average colour, which fills its place until it has loaded
+ *   preview        the photo blurred to 20 px, a few hundred bytes in the page itself, which
+ *                  stands in its place until it has loaded
  */
 import { z } from 'astro/zod';
 
@@ -28,7 +29,7 @@ export const entry = z.object({
   film: z.string(),
   width: z.number().positive(),
   height: z.number().positive(),
-  color: z.string().regex(/^#[0-9a-f]{6}$/),
+  preview: z.string().startsWith('data:image/webp;base64,'),
 });
 
 export type Entry = z.infer<typeof entry>;

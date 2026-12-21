@@ -34,7 +34,7 @@ export function photoViewer(dialog: HTMLDialogElement, onClose: (index: number) 
     img.src = p.thumb;
     img.alt = '';
     img.draggable = false;
-    img.style.background = p.color;
+    img.style.background = `center / cover url(${p.preview})`;
     el.append(label('no', p.no), img, label('about', p.details));
     el.addEventListener('click', () => {
       if (key !== current) go(key - current);

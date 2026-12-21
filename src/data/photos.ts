@@ -20,7 +20,8 @@ export interface Photo {
   full: string;
   width: number;
   height: number;
-  color: string;
+  /** The photo blurred, as a data: URL, to show until it has loaded. */
+  preview: string;
   year?: string;
   /** Under it on the wall: "Su Causeway, Hangzhou · Nov 2025", as far as it is known. */
   caption: string;
@@ -42,7 +43,7 @@ const line = (...parts: string[]) => parts.filter(Boolean).join(' · ');
 export const photos: Photo[] = all
   .filter((p) => p.uploaded || import.meta.env.DEV)
   .sort(byDate)
-  .map(({ id, uploaded, place, date, camera, film, width, height, color }, i) => {
+  .map(({ id, uploaded, place, date, camera, film, width, height, preview }, i) => {
     const base = uploaded ? site.photosBase : drafts;
     return {
       no: String(i + 1).padStart(2, '0'),
@@ -50,7 +51,7 @@ export const photos: Photo[] = all
       full: `${base}/l/${id}.webp`,
       width,
       height,
-      color,
+      preview,
       year: date.slice(0, 4) || undefined,
       caption: line(place, monthOf(date)),
       details: line(place, camera, film, monthOf(date)),

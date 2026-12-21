@@ -296,6 +296,11 @@ export function photoWall(section: HTMLElement) {
   });
 
   /* ---- start ---- */
+  // a photo fades in over its blurred preview once it has come (load does not bubble, so
+  // listen on the way down); those that came before this ran are shown at once
+  row.addEventListener('load', (e) => (e.target as HTMLElement).classList.add('loaded'), true);
+  row.addEventListener('error', (e) => (e.target as HTMLElement).classList.add('loaded'), true);
+  row.querySelectorAll('img').forEach((img) => img.complete && img.classList.add('loaded'));
   document.documentElement.style.setProperty('--scrollbar', `${scrollbarWidth()}px`);
   section.classList.add('live');
   show(view);

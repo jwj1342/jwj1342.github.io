@@ -7,9 +7,9 @@
     "date": "2026-10",
     "camera": "Sony A7 III",
     "film": "",
-    "width": 1572,
-    "height": 2400,
-    "color": "#564d35"
+    "width": 1341,
+    "height": 2048,
+    "preview": "data:image/webp;base64,UklGRoAAAABXRUJQVlA4IHQAAADwAwCdASoNABQAPu1iqU2ppaQiMAgBMB2JZgCdABmalLcv4UiSdJKkAP0Cfq6Mpd+pLmtUv8KuaAKcB/yoKdxmvTLDDndBOlWnGkMvfptwoue5WggcEuxp0tWIrJrhuoAR3Wleyd255gMhPMkdvamWm4AAAA=="
   },
   {
     "id": "42584887a063",
@@ -19,9 +19,9 @@
     "date": "2026-10",
     "camera": "Kodak Snap Sights A1",
     "film": "Kodak Portra 400",
-    "width": 2400,
-    "height": 1591,
-    "color": "#48533b"
+    "width": 2048,
+    "height": 1358,
+    "preview": "data:image/webp;base64,UklGRnoAAABXRUJQVlA4IG4AAADQAwCdASoUAA0APu1iqU2ppaOiMAgBMB2JQAAH9sOeg/SNHMF/ZAAA+/1Vvw2dSa6AfinZSG/fEeYT3B30U+jb/dTucxlNQNUF4tbCjHo8OCZAdG1GN3e8yKqjyAT/pM2ejoAxdX7BUZpaoSIAAA=="
   },
   {
     "id": "26027f11535c",
@@ -31,9 +31,9 @@
     "date": "2026-10",
     "camera": "Kodak Snap Sights A1",
     "film": "Kodak Portra 800",
-    "width": 2400,
-    "height": 1439,
-    "color": "#7a756e"
+    "width": 2048,
+    "height": 1228,
+    "preview": "data:image/webp;base64,UklGRoIAAABXRUJQVlA4IHYAAADwAwCdASoUAAwAPu1iqU2ppaOiMAgBMB2JZQC/OBxp/p6KCaHu/EAAAP7hp46vYwNE4l+krWtyBvg0uGZ+spzkhYCP/K5DXq2t7oz3tb5dNKm2TZq8E3ulXN/LO+C/0j7n+bKpQNJGsh04DOzEnTiNPjCJgAAA"
   },
   {
     "id": "f942a761368d",
@@ -43,9 +43,9 @@
     "date": "2026-10",
     "camera": "Kodak Snap Sights A1",
     "film": "Kodak Tri-X 400",
-    "width": 1801,
-    "height": 2400,
-    "color": "#797979"
+    "width": 1537,
+    "height": 2048,
+    "preview": "data:image/webp;base64,UklGRnIAAABXRUJQVlA4IGYAAACwAwCdASoPABQAPu1iqU2ppaOiMAgBMB2JaQAAWsaZX2wzoO7j6AD+kFAVafaVmTRU0Kb2cFvppErqTsRnUSzY/aywiIMa08G33RooBjGEp81hOm1ZNIz7WN5mOwCaE8kKVq7MAAA="
   },
   {
     "id": "8404f1ff68f0",
@@ -55,9 +55,9 @@
     "date": "2026-10",
     "camera": "Kodak Snap Sights A1",
     "film": "Kodak Tri-X 400",
-    "width": 1838,
-    "height": 2129,
-    "color": "#7a7a7a"
+    "width": 1768,
+    "height": 2048,
+    "preview": "data:image/webp;base64,UklGRqIAAABXRUJQVlA4IJYAAAAQBQCdASoRABQAPu1wr1IppiQiqAgBMB2JaQAL5X//hOXe0cUVbBYnY7nmP5Y1fxFAAP5PkgWCJGot5B9h6peUpVp/1RgrDsE3PymWR5oGP1TobN2AS1CCXScOD8gY5YK9wQx9DYFWCS42n9a/ohrYAL+Uwxrsy8G3Yb2otzNZWQPIbqQtc/qxsYX2iDA6SsJgvVAAAAA="
   },
   {
     "id": "eb66aaab2aef",
@@ -67,9 +67,9 @@
     "date": "2026-10",
     "camera": "Kodak Snap Sights A1",
     "film": "Kodak Portra 800",
-    "width": 2400,
-    "height": 1545,
-    "color": "#6c737c"
+    "width": 2048,
+    "height": 1319,
+    "preview": "data:image/webp;base64,UklGRowAAABXRUJQVlA4IIAAAAAQBACdASoUAA0APu1iqU2ppaOiMAgBMB2JYwC7ABuT+saRZ1o8NYFDAAD+8W8Ee6jvV31eAoJ+Ajo6keNyDLcXk+q7xQJi/lW3dFWALjn0+G+3lmrTDvdYxSL1c/HY/HrY9IVXUqF+4naX2GQrpGR8NPc8lX73Qv6co1K66AAAAA=="
   },
   {
     "id": "3b797b5a88d9",
@@ -79,9 +79,9 @@
     "date": "2026-10",
     "camera": "Kodak Snap Sights A1",
     "film": "Kodak Portra 800",
-    "width": 2400,
-    "height": 1591,
-    "color": "#7f8e97"
+    "width": 2048,
+    "height": 1358,
+    "preview": "data:image/webp;base64,UklGRn4AAABXRUJQVlA4IHIAAACwAwCdASoUAA0APu1iqk2ppaQiMAgBMB2JQBOmUABwQvAWPeqq0ADh7Qwar3Ji7CI2vvuLDnbu7aHToG7tcho7H/r1X3W0yANusCrJFC+zG3AJliRwmvbBk0OxRHztQq3Sr+pWAOtso0CpaYOm6DiAAAA="
   },
   {
     "id": "8fab4978bf40",
@@ -91,9 +91,9 @@
     "date": "2026-10",
     "camera": "Kodak Snap Sights A1",
     "film": "Kodak Portra 800",
-    "width": 2400,
-    "height": 1021,
-    "color": "#8d9ca3"
+    "width": 2048,
+    "height": 871,
+    "preview": "data:image/webp;base64,UklGRmgAAABXRUJQVlA4IFwAAABQBACdASoUAAkAPu1iqU2ppaQiMAgBMB2JYgCdMoMljE5kCoh6pVBmLOoAAP5pxf8Mnkb6VTDdN1SL2Czv/BjDjoC3k4QqXdBH/L/ZFR5Xv3FdyyjwhbKYRBMAAA=="
   },
   {
     "id": "0494388441e5",
@@ -103,9 +103,9 @@
     "date": "2026-10",
     "camera": "Sony A7 III",
     "film": "",
-    "width": 2400,
-    "height": 1600,
-    "color": "#4a4643"
+    "width": 2048,
+    "height": 1365,
+    "preview": "data:image/webp;base64,UklGRooAAABXRUJQVlA4IH4AAADQAwCdASoUAA0APu1iqU2ppaOiMAgBMB2JQAALff5jJxwIwOA1koAA/gqpuXzpGnpcjo5iNVgYi4rjObjL372pBavxTOa7HiEe2oOCoM7T4f26gwMu9R+EOmaUTfqn6an1JNLCOpW/POz/HKdde/HQwEwJ8akeD1S9skCYAAA="
   },
   {
     "id": "5ab2a7d449d7",
@@ -115,9 +115,9 @@
     "date": "2026-10",
     "camera": "Kodak Snap Sights A1",
     "film": "Alien CN800",
-    "width": 1591,
-    "height": 2400,
-    "color": "#696257"
+    "width": 1358,
+    "height": 2048,
+    "preview": "data:image/webp;base64,UklGRowAAABXRUJQVlA4IIAAAAAQBACdASoNABQAPu1iqU2ppaOiMAgBMB2JQBOgMYYclr4ki8rITEE0AAD+rSwkhhNAY4I4lhFCE3SM/M1pt/LXZb5lm08Lx3R/z9y+FHuf0IlGtgcTokCNxJcpX/+uAtcYVxPkUnM8l88LXyfJkirLyUzyyur8dqv9tK7ATMAAAA=="
   },
   {
     "id": "d7725c385498",
@@ -127,9 +127,9 @@
     "date": "2026-10",
     "camera": "Kodak Snap Sights A1",
     "film": "Alien CN800",
-    "width": 2400,
-    "height": 1591,
-    "color": "#8a817e"
+    "width": 2048,
+    "height": 1358,
+    "preview": "data:image/webp;base64,UklGRoAAAABXRUJQVlA4IHQAAAAwBACdASoUAA0APu1iqU2ppaQiMAgBMB2JYwCdAYuatlubyFHJRC0cXoAA/tGUerAob0x5wXgxuM17DE4djofdi46Ooe9agzavZzuv3UXGH8uL18H2fLpHKHONfNeA54+8Fk3e5phj+/pnFES/xvqbuQAAAA=="
   },
   {
     "id": "2375e9ecb2cd",
@@ -139,9 +139,9 @@
     "date": "2026-07",
     "camera": "Sony A7 III",
     "film": "",
-    "width": 2400,
-    "height": 1394,
-    "color": "#8c898f"
+    "width": 2048,
+    "height": 1190,
+    "preview": "data:image/webp;base64,UklGRmgAAABXRUJQVlA4IFwAAACwAwCdASoUAAwAPu1iqU2ppaQiMAgBMB2JZwAAW7kt4iOgwVpPoAD+00ZReJatcEGAPr4Qsrupacb+xg6NYPyMXztpE/k6WU4fIbu+lC1B8HCLA7eowI/1WDQAAA=="
   },
   {
     "id": "997aef3e39f0",
@@ -151,9 +151,9 @@
     "date": "2026-07",
     "camera": "Sony A7 III",
     "film": "",
-    "width": 2400,
-    "height": 975,
-    "color": "#485150"
+    "width": 2048,
+    "height": 832,
+    "preview": "data:image/webp;base64,UklGRmQAAABXRUJQVlA4IFgAAACQAwCdASoUAAgAPu1iqk2ppaQiMAgBMB2JZwDG9Bovb0btcdgAAP66GK4wMOwFQNP4bLnEviCCrcFCJ26yhONlyqfefy3+fMvHY/2nuse6/9pPORiI2AAA"
   },
   {
     "id": "5f7e6a535102",
@@ -163,9 +163,9 @@
     "date": "2026-07",
     "camera": "Sony A7 III",
     "film": "",
-    "width": 2400,
-    "height": 1602,
-    "color": "#ac7d30"
+    "width": 2048,
+    "height": 1367,
+    "preview": "data:image/webp;base64,UklGRnwAAABXRUJQVlA4IHAAAAAQBACdASoUAA0APu1iqU2ppaOiMAgBMB2JagCdMoADUfjrdUxnrfUmYAD+6siLSVDq8ICZfm14IQIvDhzvu70m6g3x6JGQN+8vfsd8c4sNFWzeljvWaYNFhomLAP8N1BfoyS3ZnXKahWmI2ZAvrQAA"
   },
   {
     "id": "d7c38d3a6c18",
@@ -175,9 +175,9 @@
     "date": "2025-11",
     "camera": "Sony A7 III",
     "film": "",
-    "width": 2400,
-    "height": 1096,
-    "color": "#1c1e1d"
+    "width": 2048,
+    "height": 936,
+    "preview": "data:image/webp;base64,UklGRmAAAABXRUJQVlA4IFQAAABwAwCdASoUAAkAPu1iqU2ppaQiMAgBMB2JZQAAWxq3Q0Alw2AA/vKqoXbD9HOZrvAZfDpOmhxvz0Dn61qwuOyXYye3xy1s/VvExHxpeoa83V7IAAA="
   },
   {
     "id": "379f7507a57f",
@@ -187,9 +187,9 @@
     "date": "2025-08",
     "camera": "Sony A7 III",
     "film": "",
-    "width": 2400,
-    "height": 1449,
-    "color": "#4f5b5b"
+    "width": 2048,
+    "height": 1236,
+    "preview": "data:image/webp;base64,UklGRooAAABXRUJQVlA4IH4AAAAwBACdASoUAAwAPu1iqU2ppaOiMAgBMB2JZQC7ACLKQ+R43aQsYSq6nnAA/uwm8R89k3539n5lxTXYkJnYYLETg/KEKLnJMmB7Nu3k+48Oj3y5MRp3AqCALpGzUPlZmxW3Vfa3m9LLzouw3pAH+C1S/YxYIQ0Hl+nMQGpmPAA="
   },
   {
     "id": "f8301a6ef702",
@@ -199,9 +199,9 @@
     "date": "2025-06",
     "camera": "Sony A7 III",
     "film": "",
-    "width": 2302,
-    "height": 2400,
-    "color": "#8f8173"
+    "width": 1964,
+    "height": 2048,
+    "preview": "data:image/webp;base64,UklGRsYAAABXRUJQVlA4ILoAAADwBACdASoTABQAPu1ur1IppiQiqAgBMB2JQBgbsXhMjY8doKVI+pGk+r4SdGXWa4AA/u1hD7grps2j9ghFwFhEruqtWRx6yGJySgRU6hDhM8OtV5Mw6l5O6PT7vPn9OV1bemUx+6t8MsmMOp8RFyL2LankCDk3eWKuvjAiL00GgzUBDNcD5RZiHB28cfXFvgtcpqdOEdvKv2Aab1UpeXbl2AWz2LyBwYUVOaJvMsfeMgdjCkGASg4IAAA="
   },
   {
     "id": "9968f23247f4",
@@ -211,9 +211,9 @@
     "date": "2025-06",
     "camera": "Sony A7 III",
     "film": "",
-    "width": 2400,
-    "height": 1600,
-    "color": "#999c9b"
+    "width": 2048,
+    "height": 1365,
+    "preview": "data:image/webp;base64,UklGRoIAAABXRUJQVlA4IHYAAACwAwCdASoUAA0APu1iqk2ppaQiMAgBMB2JZwAAUpJ0l+bQ0qhYAAD+AA7kDM0EyUc/Cz5Hk1eo+bIoiwvU8je6mnADrqyuxK7MiIzhohOazO1pc8nz33iBaRGuY74q/BP0ltn9VUijWuFX4lqdzQePlXXXQcAA"
   },
   {
     "id": "b4c3b65124a6",
@@ -223,9 +223,9 @@
     "date": "2025-06",
     "camera": "Kodak disposable camera",
     "film": "",
-    "width": 2400,
-    "height": 1591,
-    "color": "#928c85"
+    "width": 2048,
+    "height": 1358,
+    "preview": "data:image/webp;base64,UklGRoAAAABXRUJQVlA4IHQAAADQAwCdASoUAA0APu1iqU2ppaOiMAgBMB2JZQC7ACBU0jR9YukZDLAA/uxNroZI1VzgN08FZTeI7oWzvOkRAtum+VHSoUCrCB59E548zKvanKcQWnRRNu9f2jV/2eBSD0fW+1pfHlQJYMWRjSdYPiGuH4AAAA=="
   },
   {
     "id": "adb9e06956ac",
@@ -235,9 +235,9 @@
     "date": "2025-04",
     "camera": "Sony A7 III",
     "film": "",
-    "width": 2400,
-    "height": 1600,
-    "color": "#4f4a42"
+    "width": 2048,
+    "height": 1365,
+    "preview": "data:image/webp;base64,UklGRoQAAABXRUJQVlA4IHgAAADQAwCdASoUAA0APu1iqU2ppaOiMAgBMB2JYwC7AA97mQAFkhA5AeAA+Jrr39YvzFxJPXX1orjaPBG48h2NxJBkjyYV2Xr7q4DApZD9X/6zyqDegR9hti18PW/pK/WSCjbfC+33JpNF8VXPemm62nky1DshXa6cAAA="
   },
   {
     "id": "d4cbee4ced5c",
@@ -247,9 +247,9 @@
     "date": "2025-04",
     "camera": "Sony A7 III",
     "film": "",
-    "width": 2196,
-    "height": 2400,
-    "color": "#596168"
+    "width": 1874,
+    "height": 2048,
+    "preview": "data:image/webp;base64,UklGRm4AAABXRUJQVlA4IGIAAABQBACdASoSABQAPulcp02pJSOiN/VYASAdCWcAxnwQh+/HD23VprzOA1tAAP5W85TsY/7x3lWIa17KcZA0qo9vGujqJEP6BOJhOMOCUUmF4DoKpaGB+IpwCCleTft8wAAAAA=="
   },
   {
     "id": "c3479ad953c5",
@@ -259,9 +259,9 @@
     "date": "2024-04",
     "camera": "Sony A7 III",
     "film": "",
-    "width": 2400,
-    "height": 1450,
-    "color": "#282d27"
+    "width": 2048,
+    "height": 1237,
+    "preview": "data:image/webp;base64,UklGRmAAAABXRUJQVlA4IFQAAACwAwCdASoUAAwAPu1iqU2ppaOiMAgBMB2JZwDKACFb/AFYynCkAAD+8Nig/CmC/eLR1RuNpLNEMoLswdHBjFSyxtwOuiZrOt6/yvWqnr3/hMtOIAA="
   },
   {
     "id": "43c0e5b6336e",
@@ -271,9 +271,9 @@
     "date": "2024-04",
     "camera": "Sony A7 III",
     "film": "",
-    "width": 2400,
-    "height": 1668,
-    "color": "#5f5f44"
+    "width": 2048,
+    "height": 1424,
+    "preview": "data:image/webp;base64,UklGRo4AAABXRUJQVlA4IIIAAACwAwCdASoUAA4APu1iqU2ppaOiMAgBMB2JbACdAYv+QtX3uM+HkAD+3NuqRh/ALOOXetLlj6o8tdYi6Rex0ODbDJwDbzHT/D8zwoavm7+7PpctBUvrX4Ex8B+M2QE5uUF+Nm0aG48xyL2RHr8g56onPvxeM+n6IGmG/lEZfx/OMoAA"
   },
   {
     "id": "b6459308b5c0",
@@ -283,9 +283,9 @@
     "date": "2024-02",
     "camera": "Sony A7 III",
     "film": "",
-    "width": 2400,
-    "height": 1472,
-    "color": "#09101d"
+    "width": 2048,
+    "height": 1256,
+    "preview": "data:image/webp;base64,UklGRk4AAABXRUJQVlA4IEIAAAAwAwCdASoUAAwAPu1iqU2ppaQiMAgBMB2JZQC7AC0HhcMAAP7wtp7FVv08+nJwE9qgpolX1a5M2lDSBGDF74c9YAA="
   },
   {
     "id": "363a9fd87d8d",
@@ -295,9 +295,9 @@
     "date": "2024-02",
     "camera": "Sony A7 III",
     "film": "",
-    "width": 2400,
-    "height": 1285,
-    "color": "#6e3930"
+    "width": 2048,
+    "height": 1096,
+    "preview": "data:image/webp;base64,UklGRpYAAABXRUJQVlA4IIoAAAAQBACdASoUAAsAPu1iqU2ppaQiMAgBMB2JbAB3ADJ9VMhkZshroPG5QAD+3uvgwXmwtSWQuIk6lting+KCeS5t0UihiKjk1aTW+lDVPOlYMLOQxcb3/Vjf4AzCP1itEN9ggXpWxmWCENrOzR8zkdlZ//HO5oJxo9zRcPGLqG+6P3BfIDn/tc/AAAA="
   },
   {
     "id": "f158c7e26795",
@@ -307,8 +307,8 @@
     "date": "2023-03",
     "camera": "Sony A7 III",
     "film": "",
-    "width": 2400,
-    "height": 1306,
-    "color": "#825744"
+    "width": 2048,
+    "height": 1115,
+    "preview": "data:image/webp;base64,UklGRmwAAABXRUJQVlA4IGAAAABQBACdASoUAAsAPu1iqU2ppaOiMAgBMB2JagCdMoRwACBMMLeY5EmtXugAAP7SXA7kvq+NuNlC0GmSLauW36KoevJSFv7WZgY6jY8bLsAvz78aw4f5N+U/vcDWsaugAAA="
   }
 ]

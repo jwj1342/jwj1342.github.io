@@ -6,6 +6,8 @@
  *
  *   npm run photos:add -- <file-or-folder> [more...] [--place "Hangzhou"] [--date 2026-07] [--camera "Kodak Snap Sights A1"]
  *       Prepares them in .photos-draft/ and adds them to photos.json. Nothing leaves your computer.
+ *       With --again, photos already added but not uploaded are prepared anew (after a change
+ *       to THUMB or LARGE), and what was written about them stays.
  *   npm run dev, then open /photos/edit/
  *       A form for each photo, for its place, month, camera and film; what you write is saved as
  *       you go, and /photos/ shows it.
@@ -35,8 +37,17 @@ import exifr from 'exifr';
 import sharp from 'sharp';
 
 const BUCKET = 'wenjia-photos';
-const THUMB_WIDTH = 800;
-const FULL_LONG_EDGE = 2400;
+/**
+ * The two versions of a photo: no longer than `edge` px either way (a photo is never made
+ * larger), and at most `budget` bytes, so that the page comes quickly also on a slow
+ * connection. A photo that fits at `quality` is left at that; a larger one is made smaller
+ * step by step, down to `floor`. The wall shows thumbnails up to about 400 css px wide, so
+ * 800 px for a sharp screen; the window shows a photo up to about 1000 css px.
+ */
+const THUMB = { edge: 800, quality: 75, floor: 55, budget: 100_000 };
+const LARGE = { edge: 2048, quality: 80, floor: 60, budget: 500_000 };
+/** The blurred preview that stands in the page until the thumbnail has come: a few hundred bytes. */
+const PREVIEW_EDGE = 20;
 /** What to call a camera, by the model its photos give; any other is called by make and model. */
 const CAMERAS = { 'ILCE-7M3': 'Sony A7 III' };
 const HEIC = new Set(['.heic', '.heif']);
@@ -59,24 +70,36 @@ function fail(message) {
 }
 
 /* ---- add ---- */
-async function add(inputs, { place = '', date, camera }) {
+async function add(inputs, { place = '', date, camera, again }) {
   if (inputs.length === 0) fail('Which photos? npm run photos:add -- <file-or-folder> [more...] [--place "Hangzhou"] [--date 2026-07] [--camera "Its name"]');
   if (date && !/^\d{4}-(0[1-9]|1[0-2])$/.test(date)) fail('--date is a month: 2026-07');
 
-  const known = new Set((await read()).map((p) => p.id));
+  const listed = new Map((await read()).map((p) => [p.id, p]));
+  const known = new Set(listed.keys());
   for (const dir of ['t', 'l']) await mkdir(path.join(draftDir, dir), { recursive: true });
 
   // first what each photo says about itself, to add them newest first, as on the wall
   const found = [];
+  const redo = [];
   for (const file of (await Promise.all(inputs.map(collect))).flat()) {
     const name = path.basename(file);
     const original = await readFile(file);
     const id = createHash('sha256').update(original).digest('hex').slice(0, 12);
-    if (known.has(id)) console.log(`skip    ${name} (already in photos.json)`);
-    else found.push({ file, name, id, own: await describe(original) });
+    if (known.has(id)) {
+      // --again: make its versions anew, as when the sizes above have changed
+      if (again && !listed.get(id).uploaded) redo.push({ file, name, id });
+      else console.log(`skip    ${name} (already in photos.json${listed.get(id)?.uploaded ? ', uploaded' : ''})`);
+    } else found.push({ file, name, id, own: await describe(original) });
     known.add(id);
   }
   found.sort((a, b) => (b.own.taken ?? '').localeCompare(a.own.taken ?? ''));
+
+  for (const { file, name, id } of redo) {
+    const picture = await prepare(file, id);
+    // what was written about it, and its place in the list, stay as they are
+    await write((await read()).map((p) => (p.id === id ? { ...p, ...picture } : p)));
+    console.log(`again   ${name}`);
+  }
 
   let added = 0;
   for (const { file, name, id, own } of found) {
@@ -107,7 +130,7 @@ async function collect(input) {
   return (await Promise.all(entries.map((entry) => collect(path.join(p, entry))))).flat();
 }
 
-/** Write the two versions to the drafts folder. */
+/** Write the two versions to the drafts folder, and make the blurred preview. */
 async function prepare(file, id) {
   const original = await readFile(file);
   // sharp cannot read the HEIC photos of an iPhone
@@ -116,16 +139,21 @@ async function prepare(file, id) {
     : original;
   const upright = sharp(readable, { failOn: 'none' }).rotate();
   const [thumbFile, fullFile] = versions(id).map((version) => path.join(draftDir, version));
-  await upright.clone().resize({ width: THUMB_WIDTH, withoutEnlargement: true }).webp({ quality: 78 }).toFile(thumbFile);
-  const { width, height } = await upright
-    .clone()
-    .resize({ width: FULL_LONG_EDGE, height: FULL_LONG_EDGE, fit: 'inside', withoutEnlargement: true })
-    .webp({ quality: 84 })
-    .toFile(fullFile);
-  // its average colour
-  const pixel = await sharp(thumbFile).resize(1, 1).removeAlpha().raw().toBuffer();
-  const color = '#' + [...pixel].map((v) => v.toString(16).padStart(2, '0')).join('');
-  return { width, height, color };
+  await encode(upright, THUMB, thumbFile);
+  const { width, height } = await encode(upright, LARGE, fullFile);
+  const tiny = await upright.clone().resize(PREVIEW_EDGE, PREVIEW_EDGE, { fit: 'inside' }).webp({ quality: 40 }).toBuffer();
+  return { width, height, preview: `data:image/webp;base64,${tiny.toString('base64')}` };
+}
+
+async function encode(image, { edge, quality, floor, budget }, file) {
+  const resized = image.clone().resize(edge, edge, { fit: 'inside', withoutEnlargement: true });
+  for (let q = quality; ; q -= 5) {
+    const { data, info } = await resized.clone().webp({ quality: q }).toBuffer({ resolveWithObject: true });
+    if (data.length <= budget || q - 5 < floor) {
+      await writeFile(file, data);
+      return info;
+    }
+  }
 }
 
 /** What the photo says about itself. */
@@ -188,7 +216,13 @@ async function remove(names) {
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
-  options: { place: { type: 'string' }, date: { type: 'string' }, camera: { type: 'string' }, yes: { type: 'boolean' } },
+  options: {
+    place: { type: 'string' },
+    date: { type: 'string' },
+    camera: { type: 'string' },
+    again: { type: 'boolean' },
+    yes: { type: 'boolean' },
+  },
 });
 const [command, ...rest] = positionals;
 const commands = { add, remove, publish: () => publish(values) };

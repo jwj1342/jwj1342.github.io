@@ -124,11 +124,14 @@ npm run photos:publish                          # 3. upload them, then commit an
 ```
 
 1. `photos:add` takes files and folders, also as Windows paths in quotes, and reads JPEG,
-   PNG, WebP, TIFF, AVIF and HEIC (iPhone). It makes a thumbnail and a large WebP of each
-   in `.photos-draft/` (not committed), without the location data, and fills in what the
-   photo knows: the month and the camera (named as in `CAMERAS` in the script).
+   PNG, WebP, TIFF, AVIF and HEIC (iPhone). It makes a thumbnail (800 px, at most about
+   100 KB) and a large WebP (2048 px, about 500 KB) of each in `.photos-draft/` (not
+   committed), without the location data, and a blurred 20 px preview that the page shows
+   until the photo has loaded; `THUMB` and `LARGE` in the script say how. It fills in what
+   the photo knows: the month and the camera (named as in `CAMERAS` in the script).
    `--place "Hangzhou"`, `--date 2026-07` and `--camera "Kodak Snap Sights A1"` set them
-   for all; scans of film know neither month nor camera.
+   for all; scans of film know neither month nor camera. After a change to the sizes,
+   `--again` makes the versions of photos not uploaded yet anew.
 2. The photo editor, at `/photos/edit/` while `npm run dev` runs, has a form for each photo:
    the place (in English), the month, the camera and, for film, the film. What you write is saved as you go, and
    `/photos/` shows it. The editor is not part of the built site; it is `src/integrations/photo-editor.ts` and `.html`.

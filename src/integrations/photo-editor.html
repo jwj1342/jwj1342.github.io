@@ -206,7 +206,7 @@
         img.src = photo.thumb;
         img.width = photo.width;
         img.height = photo.height;
-        img.style.background = photo.color;
+        img.style.background = `center / cover url(${photo.preview})`;
         el.querySelector('.picture').href = photo.thumb.replace('/t/', '/l/');
         el.querySelector('.file').textContent = photo.file;
         const badge = el.querySelector('.badge');
