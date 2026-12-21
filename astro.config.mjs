@@ -4,10 +4,11 @@ import sitemap from '@astrojs/sitemap';
 import { unified } from '@astrojs/markdown-remark';
 import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
+import photoEditor from './src/integrations/photo-editor';
 
 export default defineConfig({
   site: 'https://wenjia.me',
-  integrations: [mdx(), sitemap()],
+  integrations: [mdx(), sitemap(), photoEditor()],
   vite: {
     // Keep CSS readable by older phones: without this the build rewrites media queries
     // into the newer range syntax, which Safari before 16.4 ignores.

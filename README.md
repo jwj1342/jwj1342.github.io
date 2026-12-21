@@ -28,7 +28,7 @@ Requires Node 22.12 or newer.
 | Career timeline (homepage) | `src/data/career.ts` |
 | Life achievements (Misc) | `src/data/achievements.json`; icons in `src/data/pixel-icons.ts` |
 | Footprints globe (Misc) | `src/data/footprints.json`: one line per place |
-| Photos | `src/data/photos.json`; see "Add photos" below |
+| Photos | the photo editor: `npm run dev`, then `/photos/edit/`; see "Add photos" below |
 | Visitor map (homepage) | drawn from the visitor log; nothing to edit. See "Visitors and logs" below |
 | Pop Cat (chat in the corner) | `src/data/popcat.ts`: model, one-tap questions, extra facts, pronouns |
 | CV | `public/files/CV_Wenjia_Jiang.pdf` (keep the file name; it is linked from outside) |
@@ -112,48 +112,34 @@ cup, map, mic, note, news, scroll. The fields are described in full at the top o
 
 ### Add photos
 
-Photos live in the R2 bucket `wenjia-photos` (served from `photos.wenjia.me`), not in git.
-Putting some on the wall takes three steps:
+The photos on the Photos page are listed in `src/data/photos.json`; the pictures themselves
+live in the R2 bucket `wenjia-photos` (served from `photos.wenjia.me`), not in git. The list
+is written by a script and by the photo editor, so it need not be opened by hand
+(`src/lib/photo-entry.ts` describes it). Putting new photos on the wall:
 
 ```bash
-npm run photos:add -- ~/Pictures/some-folder    # 1. prepare them as drafts; uploads nothing
-npm run dev                                     # 2. see them on the wall, write titles and texts
+npm run photos:add -- ~/Pictures/some-folder    # 1. add them to the list; uploads nothing
+npm run dev                                     # 2. write about them at localhost:4321/photos/edit/
 npm run photos:publish                          # 3. upload them, then commit and push
 ```
 
 1. `photos:add` takes files and folders, also as Windows paths in quotes, and reads JPEG,
-   PNG, WebP, TIFF, AVIF and HEIC (iPhone). It makes a thumbnail and a large WebP of each,
-   without the location data, and fills in what the photo knows: date, camera, and the title
-   and description given in a photo app. A file with a name of its own ("River in fog.jpg")
-   gets that as its title. `--title "Caption"` and `--date 2026-07` set them for all.
-2. The drafts are in `.photos-draft/` (not committed). Edit `title`, `text` and `date` in
-   its `photos.json`; the page reloads when you save. To drop a draft, delete its entry.
-3. `photos:publish` asks first, as uploaded photos are public. It moves the entries to
-   `src/data/photos.json`; if it is interrupted, run it again. It needs
-   `npx wrangler login` once.
+   PNG, WebP, TIFF, AVIF and HEIC (iPhone). It makes a thumbnail and a large WebP of each
+   in `.photos-draft/` (not committed), without the location data, and fills in what the
+   photo knows: the month and the camera (named as in `CAMERAS` in the script).
+   `--place "Hangzhou"`, `--date 2026-07` and `--camera "Kodak Snap Sights A1"` set them
+   for all; scans of film know neither month nor camera.
+2. The photo editor, at `/photos/edit/` while `npm run dev` runs, has a form for each photo:
+   the place (in English), the month, the camera and, for film, the film. What you write is saved as you go, and
+   `/photos/` shows it. The editor is not part of the built site; it is `src/integrations/photo-editor.ts` and `.html`.
+   Photos not uploaded yet show only while `npm run dev` runs.
+3. `photos:publish` asks first, as uploaded photos are public. If it is interrupted, run it
+   again. It needs `npx wrangler login` once.
 
-An entry looks like this; `src/data/photos.ts` describes every field and checks them when
-the site is built. `title`, `text` and `date` are yours to change at any time, also after publishing:
-
-```json
-{
-  "id": "bdb25069ad6b",
-  "title": "Harbour at dawn",
-  "text": ["One paragraph.", "And another; for a single one the list is not needed."],
-  "date": "2025-12-01T05:00",
-  "camera": "FUJIFILM X-T5",
-  "settings": "35mm f/2 1/500s ISO 200",
-  "width": 2400,
-  "height": 1600,
-  "color": "#486888"
-}
-```
-
-To take photos down again:
+To take photos off again, also out of the bucket:
 
 ```bash
-npm run photos:remove -- <id>                    # ids are in src/data/photos.json
-npm run photos:remove -- --title "Placeholder"   # every photo with that title
+npm run photos:remove -- DSC06835.jpg            # by the file name the editor shows, or the id
 ```
 
 The wall has two arrangements of the same photos: Surf, which loops without end, and

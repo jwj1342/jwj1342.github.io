@@ -15,14 +15,7 @@ const data = JSON.stringify(photos).replaceAll('<', '\\u003c');
 <dialog class="viewer" aria-label="Photo" tabindex="-1">
   <div class="window">
     <div class="pane"></div>
-    <div class="side">
-      <div class="words" aria-live="polite">
-        <p class="date"><span class="badge year"></span> <span class="month"></span></p>
-        <h2></h2>
-        <div class="text"></div>
-        <p class="gear"></p>
-      </div>
-    </div>
+    <p class="said sr-only" aria-live="polite"></p>
     <button class="close" type="button" autofocus>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
         <path d="M6 6l12 12M18 6L6 18"></path>
@@ -91,7 +84,6 @@ const data = JSON.stringify(photos).replaceAll('<', '\\u003c');
   .viewer .window {
     position: relative;
     display: grid;
-    grid-template-columns: minmax(0, 1.9fr) minmax(19rem, 1fr);
     height: 100%;
   }
   .viewer button {
@@ -125,10 +117,7 @@ const data = JSON.stringify(photos).replaceAll('<', '\\u003c');
   }
   .viewer .shot.here {
     z-index: 1;
-    cursor: zoom-in;
-  }
-  .viewer.wide .shot.here {
-    cursor: zoom-out;
+    cursor: default;
   }
   .viewer .shot img {
     width: 100%;
@@ -142,10 +131,10 @@ const data = JSON.stringify(photos).replaceAll('<', '\\u003c');
   .viewer .shot:hover img {
     opacity: 1;
   }
-  .viewer .no {
+  /* its number above it, and under it where, with what and when it was taken */
+  .viewer :is(.no, .about) {
     position: absolute;
     left: 0;
-    bottom: calc(100% + 0.5rem);
     font-family: var(--mono);
     font-size: 0.78rem;
     line-height: 1.3;
@@ -153,70 +142,19 @@ const data = JSON.stringify(photos).replaceAll('<', '\\u003c');
     opacity: 0;
     transition: opacity 0.3s ease;
   }
-  .viewer .here .no {
+  .viewer .no {
+    bottom: calc(100% + 0.5rem);
+  }
+  .viewer .about {
+    top: calc(100% + 0.6rem);
+    width: max-content;
+    max-width: 100%; /* as wide as the photo, so that it never runs out of the window */
+    text-align: left;
+  }
+  .viewer .here :is(.no, .about) {
     opacity: 1;
   }
 
-  /* ---- the words ---- */
-  .viewer .side {
-    display: flex;
-    flex-direction: column;
-    min-height: 0;
-    border-left: 1px solid var(--line);
-  }
-  .viewer .words {
-    flex: 1;
-    min-height: 0;
-    overflow-y: auto;
-    padding: clamp(4.5rem, 13dvh, 7.5rem) clamp(1.5rem, 3vw, 3rem) 1.5rem;
-  }
-  .viewer .date {
-    display: flex;
-    align-items: center;
-    gap: 0.7rem;
-    margin: 0 0 1.1rem;
-    font-family: var(--mono);
-    font-size: 0.85rem;
-    color: var(--muted);
-  }
-  .viewer .badge {
-    font-family: var(--mono);
-  }
-  .viewer h2 {
-    font-family: var(--serif);
-    font-weight: 400;
-    font-size: clamp(1.9rem, 3.2vw, 2.9rem);
-    line-height: 1.08;
-    letter-spacing: -0.02em;
-    margin: 0;
-  }
-  .viewer h2.untitled {
-    font-style: italic;
-    color: var(--muted);
-  }
-  .viewer .text {
-    font-family: var(--serif);
-    font-size: 1.12rem;
-    line-height: 1.6;
-    margin-top: 1.5rem;
-  }
-  .viewer .text:empty {
-    display: none;
-  }
-  .viewer .text p {
-    margin: 0 0 1em;
-  }
-  .viewer .gear {
-    white-space: pre-line;
-    font-family: var(--mono);
-    font-size: 0.75rem;
-    line-height: 1.75;
-    color: var(--muted);
-    margin: 1.75rem 0 0;
-  }
-  .viewer [hidden] {
-    display: none;
-  }
   .viewer .close {
     position: absolute;
     right: clamp(0.7rem, 2vw, 1.6rem);
@@ -244,54 +182,5 @@ const data = JSON.stringify(photos).replaceAll('<', '\\u003c');
   .viewer .close svg {
     width: 1.05rem;
     height: 1.05rem;
-  }
-
-  /* the photo alone */
-  .viewer.wide .window {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .viewer.wide .side {
-    display: none;
-  }
-
-  @media (max-width: 52rem) {
-    .viewer .window {
-      grid-template-columns: minmax(0, 1fr);
-      grid-template-rows: minmax(0, 1.25fr) minmax(0, 1fr);
-    }
-    .viewer.wide .window {
-      grid-template-rows: minmax(0, 1fr);
-    }
-    .viewer .side {
-      border-left: 0;
-      border-top: 1px solid var(--line);
-    }
-    .viewer .words {
-      padding: 1.25rem 1.25rem 1rem;
-    }
-    .viewer .date {
-      margin-bottom: 0.6rem;
-    }
-    .viewer .text {
-      font-size: 1.05rem;
-      margin-top: 0.8rem;
-    }
-    .viewer .gear {
-      margin-top: 1rem;
-    }
-  }
-  /* a phone on its side keeps the two halves next to each other */
-  @media (max-width: 64rem) and (max-height: 30rem) {
-    .viewer .window {
-      grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
-      grid-template-rows: minmax(0, 1fr);
-    }
-    .viewer .side {
-      border-top: 0;
-      border-left: 1px solid var(--line);
-    }
-    .viewer .words {
-      padding-top: 3rem;
-    }
   }
 </style>

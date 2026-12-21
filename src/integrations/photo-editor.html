@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>照片 · 编辑</title>
+    <!-- Served by photo-editor.ts while `npm run dev` runs; not part of the site. -->
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #f4f3ee;
+        --card: #fffefb;
+        --ink: #1f2a2a;
+        --soft: #6b7270;
+        --line: #dcdad2;
+        --accent: #b5532f;
+        --ok: #3d6b5a;
+        --serif: 'Iowan Old Style', 'Palatino Linotype', 'Songti SC', 'Noto Serif CJK SC', serif;
+        --sans: system-ui, -apple-system, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+        --mono: ui-monospace, 'SF Mono', Consolas, monospace;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #161a1a;
+          --card: #1e2323;
+          --ink: #e6e4dc;
+          --soft: #959b97;
+          --line: #333a39;
+          --accent: #e07a52;
+          --ok: #7fb39d;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font: 15px/1.6 var(--sans);
+      }
+      header,
+      main {
+        max-width: 80rem;
+        margin: 0 auto;
+        padding: 0 1.5rem;
+      }
+      header {
+        display: flex;
+        align-items: baseline;
+        gap: 1rem;
+        flex-wrap: wrap;
+        padding-top: 2.5rem;
+        padding-bottom: 1.5rem;
+      }
+      h1 {
+        margin: 0;
+        font: 500 2.2rem/1.1 var(--serif);
+      }
+      .summary {
+        color: var(--soft);
+        flex: 1;
+      }
+      header a {
+        color: var(--ink);
+        text-underline-offset: 3px;
+      }
+      main {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+        gap: 1rem;
+        padding-bottom: 4rem;
+      }
+
+      .photo {
+        display: grid;
+        grid-template-rows: 13rem auto;
+        gap: 0.9rem;
+        padding: 0.9rem;
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+      }
+      .picture {
+        align-self: center;
+        display: block;
+        justify-self: center;
+        border-radius: 4px;
+        overflow: hidden;
+      }
+      .picture img {
+        display: block;
+        width: auto;
+        height: auto;
+        max-width: 100%;
+        max-height: 13rem;
+      }
+      .fields {
+        display: grid;
+        gap: 0.75rem;
+        align-content: start;
+      }
+      .about {
+        display: flex;
+        gap: 0.6rem;
+        align-items: center;
+        font: 12px var(--mono);
+        color: var(--soft);
+      }
+      .badge {
+        padding: 0.05rem 0.5rem;
+        border: 1px solid currentColor;
+        border-radius: 99px;
+      }
+      .badge.waiting {
+        color: var(--accent);
+      }
+      .state {
+        margin-left: auto;
+        transition: opacity 0.4s;
+      }
+      .state.error {
+        color: var(--accent);
+      }
+      label {
+        display: grid;
+        gap: 0.2rem;
+        font-size: 12px;
+        color: var(--soft);
+      }
+
+      input {
+        width: 100%;
+        min-width: 0;
+        padding: 0.45rem 0.6rem;
+        background: transparent;
+        color: var(--ink);
+        font: inherit;
+        font-size: 15px;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        outline: none;
+      }
+      input:focus {
+        border-color: var(--ink);
+      }
+      input {
+        font-size: 14px;
+      }
+      .missing,
+      .wrong {
+        border-color: var(--accent);
+      }
+      .missing::placeholder {
+        color: var(--accent);
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>照片</h1>
+      <span class="summary">正在读取…</span>
+      <a href="/photos/" target="_blank">看照片墙 ↗</a>
+    </header>
+    <main></main>
+    <datalist id="places"></datalist>
+    <datalist id="cameras"></datalist>
+    <datalist id="films"></datalist>
+
+    <template id="photo">
+      <article class="photo">
+        <a class="picture" target="_blank"><img loading="lazy" alt="" /></a>
+        <div class="fields">
+          <div class="about"><span class="file"></span><span class="badge"></span><span class="state"></span></div>
+          <label>地点<input name="place" list="places" placeholder="英文，如 Su Causeway, Hangzhou" /></label>
+          <label>拍摄月份<input name="date" type="month" placeholder="2024-08" /></label>
+          <label>相机<input name="camera" list="cameras" placeholder="Sony A7 III" /></label>
+          <label>胶卷<input name="film" list="films" placeholder="胶片拍的才填，如 Kodak Gold 200" /></label>
+        </div>
+      </article>
+    </template>
+
+    <script type="module">
+      const FIELDS = ['place', 'date', 'camera', 'film'];
+      const main = document.querySelector('main');
+      const summary = document.querySelector('.summary');
+      let photos = [];
+
+      const tell = () => {
+        const undated = photos.filter((p) => !p.date).length;
+        const waiting = photos.filter((p) => !p.uploaded).length;
+        const placeless = photos.filter((p) => !p.place).length;
+        // what has been written before is offered again
+        for (const name of ['place', 'camera', 'film']) {
+          const known = [...new Set(photos.map((p) => p[name]).filter(Boolean))].sort();
+          document.querySelector(`#${name}s`).replaceChildren(...known.map((value) => Object.assign(document.createElement('option'), { value })));
+        }
+        summary.textContent = [`${photos.length} 张`, waiting && `${waiting} 张还没上传`, undated && `${undated} 张没有日期`, placeless && `${placeless} 张没写地点`, '改完会自动保存']
+          .filter(Boolean)
+          .join(' · ');
+      };
+
+      function card(photo) {
+        const el = document.querySelector('#photo').content.firstElementChild.cloneNode(true);
+        const img = el.querySelector('img');
+        img.src = photo.thumb;
+        img.width = photo.width;
+        img.height = photo.height;
+        img.style.background = photo.color;
+        el.querySelector('.picture').href = photo.thumb.replace('/t/', '/l/');
+        el.querySelector('.file').textContent = photo.file;
+        const badge = el.querySelector('.badge');
+        badge.textContent = photo.uploaded ? '已上传' : '未上传';
+        badge.classList.toggle('waiting', !photo.uploaded);
+        const state = el.querySelector('.state');
+        const date = el.querySelector('[name=date]');
+        for (const name of FIELDS) el.querySelector(`[name=${name}]`).value = photo[name];
+        date.classList.toggle('missing', !photo.date);
+
+        let timer;
+        const save = async () => {
+          clearTimeout(timer);
+          // only what was changed here, so as not to undo a change made to the file meanwhile
+          const change = Object.fromEntries(
+            FIELDS.map((name) => [name, el.querySelector(`[name=${name}]`).value.trim()]).filter(([name, value]) => value !== photo[name]),
+          );
+          // a month half typed in reads as no month: keep the one there was until it is whole
+          if (date.validity.badInput) delete change.date;
+          if (!Object.keys(change).length) return;
+          state.textContent = '保存中…';
+          state.className = 'state';
+          const res = await fetch(`photos/${photo.id}`, { method: 'PUT', body: JSON.stringify(change) }).catch(() => null);
+          const answer = res ? await res.json().catch(() => ({})) : { error: '连不上开发服务器，npm run dev 还开着吗？' };
+          const wrong = !res?.ok;
+          date.classList.toggle('wrong', wrong && /date/.test(answer.error ?? ''));
+          if (wrong) {
+            state.textContent = /date/.test(answer.error ?? '') ? '月份要写成 2024-08 这样' : answer.error || '没保存上';
+            state.className = 'state error';
+            return;
+          }
+          Object.assign(photo, change);
+          date.classList.toggle('missing', !photo.date);
+          state.textContent = '已保存';
+          state.style.opacity = 1;
+          setTimeout(() => (state.style.opacity = 0), 1500);
+          tell();
+        };
+        el.addEventListener('input', () => {
+          clearTimeout(timer);
+          timer = setTimeout(save, 600);
+        });
+        el.addEventListener('focusout', save);
+        return el;
+      }
+
+      const res = await fetch('photos');
+      photos = await res.json();
+      main.replaceChildren(...photos.map(card));
+      tell();
+    </script>
+  </body>
+</html>

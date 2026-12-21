@@ -1,23 +1,24 @@
 #!/usr/bin/env node
 /**
- * The photos on the photo wall, from a folder on your computer to the site.
+ * The photos on the photo wall, from a folder on your computer to the site. They are listed
+ * in src/data/photos.json (described in src/lib/photo-entry.ts), which this script and the
+ * photo editor write; what it says is what the site shows.
  *
- *   npm run photos:add -- <file-or-folder> [more...] [--title "Caption"] [--date 2026-07]
- *       Prepares them as drafts in .photos-draft/. Nothing leaves your computer.
- *   npm run dev
- *       Shows the drafts on the wall, among the published photos. Write their titles and
- *       texts in .photos-draft/photos.json; the page reloads when you save.
+ *   npm run photos:add -- <file-or-folder> [more...] [--place "Hangzhou"] [--date 2026-07] [--camera "Kodak Snap Sights A1"]
+ *       Prepares them in .photos-draft/ and adds them to photos.json. Nothing leaves your computer.
+ *   npm run dev, then open /photos/edit/
+ *       A form for each photo, for its place, month, camera and film; what you write is saved as
+ *       you go, and /photos/ shows it.
  *   npm run photos:publish
- *       Uploads the drafts to the R2 bucket, which makes them public, and moves their
- *       entries to src/data/photos.json. Commit that file and push to show them.
- *   npm run photos:remove -- <id> [more ids...]   or   --title "Caption" for all with that title
- *       Takes photos down again. The ids are in src/data/photos.json.
+ *       Uploads the ones not uploaded yet to the R2 bucket, which makes them public.
+ *       Commit photos.json and push to show them.
+ *   npm run photos:remove -- <id or file name> [more...]
+ *       Takes photos off: out of photos.json, the bucket and the drafts.
  *
  * Preparing a photo makes two WebP versions of it (a thumbnail and a large view), upright
  * and without its metadata, so without its location. Originals are never uploaded or
- * committed. What an entry looks like is described in src/data/photos.ts. It is filled in
- * from the photo: the date it was taken, the camera, and the title and description if you
- * gave it those in a photo app, or a title if you named the file ("River in fog.jpg").
+ * committed. What the photo says about itself is filled in: the month it was taken, the
+ * camera (by the name in CAMERAS).
  *
  * A photo's id is a hash of its file, so adding the same file twice does nothing, and
  * publishing can be run again if it was interrupted.
@@ -36,18 +37,20 @@ import sharp from 'sharp';
 const BUCKET = 'wenjia-photos';
 const THUMB_WIDTH = 800;
 const FULL_LONG_EDGE = 2400;
+/** What to call a camera, by the model its photos give; any other is called by make and model. */
+const CAMERAS = { 'ILCE-7M3': 'Sony A7 III' };
 const HEIC = new Set(['.heic', '.heif']);
 const EXTENSIONS = new Set(['.jpg', '.jpeg', '.png', '.webp', '.tif', '.tiff', '.avif', ...HEIC]);
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const publishedFile = path.join(root, 'src/data/photos.json');
+const listFile = path.join(root, 'src/data/photos.json');
 const draftDir = path.join(root, '.photos-draft');
-const draftFile = path.join(draftDir, 'photos.json');
 /** The two versions of a photo: the same path in the bucket and in the drafts folder. */
 const versions = (id) => [`t/${id}.webp`, `l/${id}.webp`];
 
-const read = async (file) => (existsSync(file) ? JSON.parse(await readFile(file, 'utf8')) : []);
-const write = (file, entries) => writeFile(file, JSON.stringify(entries, null, 2) + '\n');
+/** photos.json as it is now; the editor may have changed it while a command runs. */
+const read = async () => (existsSync(listFile) ? JSON.parse(await readFile(listFile, 'utf8')) : []);
+const write = (photos) => writeFile(listFile, JSON.stringify(photos, null, 2) + '\n');
 const wrangler = (...args) => promisify(execFile)('npx', ['wrangler', 'r2', 'object', ...args, '--remote'], { cwd: root });
 
 function fail(message) {
@@ -56,39 +59,42 @@ function fail(message) {
 }
 
 /* ---- add ---- */
-async function add(inputs, { title, date }) {
-  if (inputs.length === 0) fail('Which photos? npm run photos:add -- <file-or-folder> [more...] [--title "Caption"] [--date 2026-07]');
-  if (date && !/^\d{4}(-\d{2}(-\d{2})?)?$/.test(date)) fail('--date is a year, month or day: 2026, 2026-07 or 2026-07-15');
+async function add(inputs, { place = '', date, camera }) {
+  if (inputs.length === 0) fail('Which photos? npm run photos:add -- <file-or-folder> [more...] [--place "Hangzhou"] [--date 2026-07] [--camera "Its name"]');
+  if (date && !/^\d{4}-(0[1-9]|1[0-2])$/.test(date)) fail('--date is a month: 2026-07');
 
-  const drafts = await read(draftFile);
-  const known = new Set([...(await read(publishedFile)), ...drafts].map((p) => p.id));
+  const known = new Set((await read()).map((p) => p.id));
   for (const dir of ['t', 'l']) await mkdir(path.join(draftDir, dir), { recursive: true });
 
-  let added = 0;
+  // first what each photo says about itself, to add them newest first, as on the wall
+  const found = [];
   for (const file of (await Promise.all(inputs.map(collect))).flat()) {
     const name = path.basename(file);
     const original = await readFile(file);
     const id = createHash('sha256').update(original).digest('hex').slice(0, 12);
-    if (known.has(id)) {
-      console.log(`skip    ${name} (already added)`);
-      continue;
-    }
+    if (known.has(id)) console.log(`skip    ${name} (already in photos.json)`);
+    else found.push({ file, name, id, own: await describe(original) });
+    known.add(id);
+  }
+  found.sort((a, b) => (b.own.taken ?? '').localeCompare(a.own.taken ?? ''));
+
+  let added = 0;
+  for (const { file, name, id, own } of found) {
+    let photo;
     try {
-      const own = await describe(original, name);
-      const picture = await prepare(original, file, id);
-      drafts.push({ id, title: title ?? own.title ?? '', text: own.text ?? '', date: date ?? own.date, ...own.gear, ...picture });
+      const facts = { place, date: date ?? own.taken?.slice(0, 7) ?? '', camera: camera ?? own.camera ?? '', film: '' };
+      photo = { id, file: name, uploaded: false, ...facts, ...(await prepare(file, id)) };
     } catch (error) {
       console.error(`failed  ${name}: ${error.message}`); // and on with the others
       process.exitCode = 1;
       continue;
     }
-    await write(draftFile, drafts);
-    known.add(id);
+    await write([...(await read()), photo]);
     added++;
-    console.log(`added   ${name}${drafts.at(-1).date ? '' : '  (it does not say when it was taken: give it a "date")'}`);
+    console.log(`added   ${name}${photo.date ? '' : '  (it does not say when it was taken: give it a month in the editor)'}`);
   }
-  console.log(`\n${added} photo(s) added to the drafts, ${drafts.length} in all; nothing is uploaded yet.`);
-  if (drafts.length) console.log('See them with `npm run dev`, write titles in .photos-draft/photos.json, then `npm run photos:publish`.');
+  console.log(`\n${added} photo(s) added to src/data/photos.json; nothing is uploaded yet.`);
+  if (added) console.log('Write about them: `npm run dev`, then http://localhost:4321/photos/edit/. Then `npm run photos:publish`.');
 }
 
 /** The pictures in a file or folder. A Windows path, as pasted from Explorer, works under WSL. */
@@ -102,7 +108,8 @@ async function collect(input) {
 }
 
 /** Write the two versions to the drafts folder. */
-async function prepare(original, file, id) {
+async function prepare(file, id) {
+  const original = await readFile(file);
   // sharp cannot read the HEIC photos of an iPhone
   const readable = HEIC.has(path.extname(file).toLowerCase())
     ? Buffer.from(await (await import('heic-convert')).default({ buffer: original, format: 'JPEG', quality: 1 }))
@@ -115,49 +122,31 @@ async function prepare(original, file, id) {
     .resize({ width: FULL_LONG_EDGE, height: FULL_LONG_EDGE, fit: 'inside', withoutEnlargement: true })
     .webp({ quality: 84 })
     .toFile(fullFile);
-  const { dominant } = await sharp(thumbFile).stats();
-  const color = '#' + [dominant.r, dominant.g, dominant.b].map((v) => v.toString(16).padStart(2, '0')).join('');
+  // its average colour
+  const pixel = await sharp(thumbFile).resize(1, 1).removeAlpha().raw().toBuffer();
+  const color = '#' + [...pixel].map((v) => v.toString(16).padStart(2, '0')).join('');
   return { width, height, color };
 }
 
 /** What the photo says about itself. */
-async function describe(original, name) {
-  const meta = (await exifr.parse(original, { xmp: true, iptc: true, gps: false, reviveValues: false }).catch(() => null)) ?? {};
-  const words = (value) => (typeof value === 'object' ? value?.value : value)?.trim() || undefined;
-  const stem = path.parse(name).name;
+async function describe(original) {
+  const meta = (await exifr.parse(original, { gps: false, reviveValues: false }).catch(() => null)) ?? {};
   // "2025:12:01 05:00:00" is the time where the photo was taken; keep it as it is written
-  const [, day, time] = /^(\d{4}:\d{2}:\d{2}) (\d{2}:\d{2})/.exec(meta.DateTimeOriginal ?? '') ?? [];
+  const taken = /^\d{4}:\d{2}:\d{2} \d{2}:\d{2}/.exec(meta.DateTimeOriginal ?? '')?.[0].replace(/:/, '-').replace(/:/, '-');
+  const model = meta.Model?.trim();
   return {
-    // three digits in a row are a camera's or an app's doing: IMG_2041, DSC_0001, mmexport17…
-    title: words(meta.title) ?? words(meta.ObjectName) ?? (/\d{3}/.test(stem) ? undefined : stem),
-    text: words(meta.description) ?? words(meta.Caption),
-    date: day && `${day.replaceAll(':', '-')}T${time}`,
-    gear: {
-      camera: meta.Model && (meta.Make && !meta.Model.startsWith(meta.Make) ? `${meta.Make} ${meta.Model}` : meta.Model),
-      lens: meta.LensModel || undefined,
-      settings: settings(meta),
-    },
+    taken,
+    camera: model && (CAMERAS[model] ?? (meta.Make && !model.startsWith(meta.Make) ? `${meta.Make} ${model}` : model)),
   };
-}
-
-function settings({ FocalLength, FNumber, ExposureTime, ISO }) {
-  return (
-    [
-      FocalLength && `${Math.round(FocalLength)}mm`,
-      FNumber && `f/${FNumber}`,
-      ExposureTime && (ExposureTime >= 1 ? `${ExposureTime}s` : `1/${Math.round(1 / ExposureTime)}s`),
-      ISO && `ISO ${ISO}`,
-    ]
-      .filter(Boolean)
-      .join(' ') || undefined
-  );
 }
 
 /* ---- publish ---- */
 async function publish({ yes }) {
-  const drafts = await read(draftFile);
-  if (drafts.length === 0) fail('There are no drafts. Start with: npm run photos:add -- <file-or-folder>');
-  for (const p of drafts) console.log(`  ${p.id}  ${p.date?.slice(0, 10) ?? 'no date'}  ${p.title || '(no title)'}`);
+  const drafts = (await read()).filter((p) => !p.uploaded);
+  if (drafts.length === 0) fail('Every photo in photos.json is uploaded. Add more with: npm run photos:add -- <file-or-folder>');
+  const missing = drafts.find((p) => versions(p.id).some((version) => !existsSync(path.join(draftDir, version))));
+  if (missing) fail(`The files of ${missing.file} are not in .photos-draft/ any more: add it again, or remove it (npm run photos:remove -- ${missing.id}).`);
+  for (const p of drafts) console.log(`  ${p.date || 'no date'}\t${p.file}`);
   if (!yes) {
     const ask = createInterface({ input: process.stdin, output: process.stdout });
     const answer = await ask.question(`\nUpload these ${drafts.length} photo(s)? Anyone can see them from then on. [y/N] `);
@@ -165,43 +154,41 @@ async function publish({ yes }) {
     if (!/^y(es)?$/i.test(answer.trim())) fail('Nothing uploaded.');
   }
 
-  const published = await read(publishedFile);
-  const total = drafts.length;
-  while (drafts.length) {
-    const entry = drafts[0];
+  for (const [n, p] of drafts.entries()) {
     await Promise.all(
-      versions(entry.id).map((version) =>
+      versions(p.id).map((version) =>
         wrangler('put', `${BUCKET}/${version}`, '--file', path.join(draftDir, version), '--content-type', 'image/webp',
           '--cache-control', 'public, max-age=31536000, immutable'),
       ),
-    ).catch((error) => fail(`${error.stderr || error.message}\nStopped at ${entry.title || entry.id}; run this again to go on from there.`));
-    // one at a time, so that after an interruption both files still tell what is where
-    published.push(entry);
-    await write(publishedFile, published);
-    drafts.shift();
-    await write(draftFile, drafts);
-    console.log(`${total - drafts.length}/${total}  ${entry.title || entry.id}`);
+    ).catch((error) => fail(`${error.stderr || error.message}\nStopped at ${p.file}; run this again to go on from there.`));
+    // one at a time, so that after an interruption photos.json still tells what is where
+    const photos = await read();
+    for (const q of photos) if (q.id === p.id) q.uploaded = true;
+    await write(photos);
+    console.log(`${n + 1}/${drafts.length}  ${p.file}`);
   }
   await rm(draftDir, { recursive: true });
   console.log('\nUploaded. Commit src/data/photos.json and push to show them on the site.');
 }
 
 /* ---- remove ---- */
-async function remove(ids, { title }) {
-  const published = await read(publishedFile);
-  const gone = published.filter((p) => ids.includes(p.id) || (title !== undefined && p.title === title));
-  if (gone.length === 0) fail('Nothing matched. Pass ids from src/data/photos.json, or --title "Caption".');
+async function remove(names) {
+  const gone = (await read()).filter((p) => names.includes(p.id) || names.includes(p.file));
+  if (gone.length === 0) fail('Nothing matched. Pass the photos\' file names, as the editor shows them, or their ids.');
   for (const p of gone) {
-    for (const version of versions(p.id)) await wrangler('delete', `${BUCKET}/${version}`);
-    console.log(`removed  ${p.id}  ${p.title ?? ''}`);
+    for (const version of versions(p.id)) {
+      if (p.uploaded) await wrangler('delete', `${BUCKET}/${version}`);
+      await rm(path.join(draftDir, version), { force: true });
+    }
+    console.log(`removed  ${p.file}`);
   }
-  await write(publishedFile, published.filter((p) => !gone.includes(p)));
+  await write((await read()).filter((p) => !gone.some((g) => g.id === p.id)));
   console.log(`\n${gone.length} photo(s) removed. Commit src/data/photos.json and push.`);
 }
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
-  options: { title: { type: 'string' }, date: { type: 'string' }, yes: { type: 'boolean' } },
+  options: { place: { type: 'string' }, date: { type: 'string' }, camera: { type: 'string' }, yes: { type: 'boolean' } },
 });
 const [command, ...rest] = positionals;
 const commands = { add, remove, publish: () => publish(values) };

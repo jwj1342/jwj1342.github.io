@@ -1,7 +1,6 @@
 /**
- * The window a photo opens in: the photo in the middle of the left side with the ones
- * before and after it peeping in, and its title and text on the right. Clicking the photo
- * gives it the whole window; clicking again brings the text back.
+ * The window a photo opens in: the photo in the middle, the ones before and after it
+ * peeping in at the sides, and under it a line on where, with what and when it was taken.
  *
  * Like the wall it goes round without end, so `current` is unbounded and a slide's key is
  * its place in that endless row, not the photo's index.
@@ -19,7 +18,7 @@ export function photoViewer(dialog: HTMLDialogElement, onClose: (index: number) 
   const $ = <T extends HTMLElement>(selector: string) => dialog.querySelector<T>(selector)!;
   const photos: Photo[] = JSON.parse($('script[type="application/json"]').textContent!);
   const pane = $('.pane');
-  const words = $('.words');
+  const said = $('.said');
   const slides = new Map<number, HTMLButtonElement>();
   let current = 0;
 
@@ -30,19 +29,15 @@ export function photoViewer(dialog: HTMLDialogElement, onClose: (index: number) 
     const el = document.createElement('button');
     el.type = 'button';
     el.className = 'shot';
-    const no = document.createElement('span');
-    no.className = 'no';
-    no.textContent = p.no;
+    const label = (className: string, text: string) => Object.assign(document.createElement('span'), { className, textContent: text });
     const img = document.createElement('img');
     img.src = p.thumb;
     img.alt = '';
     img.draggable = false;
     img.style.background = p.color;
-    el.append(no, img);
+    el.append(label('no', p.no), img, label('about', p.details));
     el.addEventListener('click', () => {
-      if (key === current) dialog.classList.toggle('wide');
-      else go(key - current);
-      layout();
+      if (key !== current) go(key - current);
     });
     return el;
   }
@@ -109,33 +104,13 @@ export function photoViewer(dialog: HTMLDialogElement, onClose: (index: number) 
         continue;
       }
       el.classList.toggle('here', k === 0);
-      el.tabIndex = Math.abs(k) <= 1 ? 0 : -1; // the others are out of sight
-      el.setAttribute('aria-label', k === 0 ? 'Enlarge or reduce the photo' : k < 0 ? 'Previous photo' : 'Next photo');
+      // the one in the middle is not a button to press; the others are out of sight
+      el.tabIndex = Math.abs(k) === 1 ? 0 : -1;
+      el.setAttribute('aria-label', k === 0 ? `Photo ${photo(key).no}` : k < 0 ? 'Previous photo' : 'Next photo');
     }
     layout();
     sharpen(current);
-    describe();
-  }
-
-  function describe() {
-    const p = photo(current);
-    const set = (selector: string, text?: string) => {
-      const el = $(selector);
-      el.textContent = text ?? '';
-      el.hidden = !text;
-    };
-    set('.year', p.year);
-    set('.month', p.month && `(${p.month})`);
-    set('h2', p.title || 'Untitled');
-    $('h2').classList.toggle('untitled', !p.title);
-    set('.gear', p.gear.join('\n'));
-    $('.text').replaceChildren(...p.text.map((t) => Object.assign(document.createElement('p'), { textContent: t })));
-    words.scrollTop = 0;
-    // let the words arrive with the photo
-    words.getAnimations().forEach((a) => a.cancel());
-    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      words.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 450, easing: 'ease-out' });
-    }
+    said.textContent = photo(current).details;
   }
 
   function go(by: number) {
@@ -175,7 +150,6 @@ export function photoViewer(dialog: HTMLDialogElement, onClose: (index: number) 
       // what was left from last time stayed until now, so that it could fade out
       slides.forEach((el) => el.remove());
       slides.clear();
-      dialog.classList.remove('wide');
       current = index;
       dialog.showModal();
       pane.classList.add('still'); // first placed, then animated from there on
