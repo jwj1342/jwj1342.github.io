@@ -178,4 +178,19 @@ const data = JSON.stringify(photos).replaceAll('<', '\\u003c');
     width: 1.05rem;
     height: 1.05rem;
   }
+
+  /* on a phone the window is the whole screen, as a phone's own photos are */
+  @media (max-width: 40rem) {
+    .viewer {
+      width: 100vw;
+      height: 100dvh;
+      border: 0;
+      border-radius: 0;
+      box-shadow: none;
+    }
+    .viewer .close {
+      top: calc(env(safe-area-inset-top) + 0.75rem);
+      right: calc(env(safe-area-inset-right) + 0.75rem);
+    }
+  }
 </style>

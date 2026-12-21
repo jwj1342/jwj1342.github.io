@@ -12,6 +12,7 @@ import { clamp, mod } from './math';
 const NEIGHBOUR = 0.5; // size of the photos at the sides, next to the one in the middle
 const GAP = 26; // px between them
 const SIDES = 3; // slides kept on either side
+const PHONE = 640; // px; narrower than this, the window fills the screen (as in PhotoViewer.astro)
 const SWIPE = 40; // px of dragging that turn to the next photo
 
 export function photoViewer(dialog: HTMLDialogElement, onClose: (index: number) => void) {
@@ -58,8 +59,9 @@ export function photoViewer(dialog: HTMLDialogElement, onClose: (index: number) 
     const w = pane.clientWidth;
     const h = pane.clientHeight;
     if (!w || !h || !slides.size) return;
-    const peep = clamp(w * 0.11, 30, 96);
-    const gap = Math.min(GAP, w * 0.04);
+    // how much of the photos at the sides shows; on a phone just a sliver, so that the one in the middle can be big
+    const peep = w < PHONE ? 14 : clamp(w * 0.11, 30, 96);
+    const gap = Math.min(GAP, w * (w < PHONE ? 0.03 : 0.04));
     const size = (key: number) => {
       const p = photo(key);
       const width = Math.min(w - 2 * (peep + gap), (h - 2 * Math.min(64, h * 0.1)) * (p.width / p.height), p.width);
