@@ -147,7 +147,19 @@ npm run photos:remove -- DSC06835.jpg            # by the file name the editor s
 
 The wall has two arrangements of the same photos: Surf, which loops without end, and
 Timeline (`/photos/#timeline` opens it directly), which runs from the newest photo to the
-oldest. The page does not scroll and has no footer. Where things are:
+oldest. The page does not scroll and has no footer.
+
+- The wall moves with a drag, the wheel or the arrow keys. A mouse drags it sideways only;
+  on a phone, in Surf a finger drags along the wave (up and to the right goes back), and in
+  Timeline a swipe up or left goes on. Under each photo is its place and month.
+- A click opens the photo in a window, with the ones before and after it at the sides: a
+  click on one of those, a swipe sideways or the arrow keys go to it, and Esc or Close shut
+  it. Under the photo is one line: place · camera · film · month. On a phone the window
+  fills the screen.
+- The small version of each photo shows first, the large one replaces it once it has come;
+  until then a blurred preview stands in, so on a slow connection the wall is never empty.
+
+Where things are:
 
 - `src/components/PhotoWall.astro`: the wall's markup and looks (`--card` is the size of a
   photo); `src/scripts/photo-wall.ts` moves it, `photo-ruler.ts` is the ruler under Timeline
