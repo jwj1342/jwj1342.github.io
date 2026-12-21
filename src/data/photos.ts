@@ -14,8 +14,6 @@ import { site } from './site';
 
 /** A photo as the page shows it. */
 export interface Photo {
-  /** Its number on the wall: "01", "02", ... */
-  no: string;
   thumb: string;
   full: string;
   width: number;
@@ -43,10 +41,9 @@ const line = (...parts: string[]) => parts.filter(Boolean).join(' · ');
 export const photos: Photo[] = all
   .filter((p) => p.uploaded || import.meta.env.DEV)
   .sort(byDate)
-  .map(({ id, uploaded, place, date, camera, film, width, height, preview }, i) => {
+  .map(({ id, uploaded, place, date, camera, film, width, height, preview }) => {
     const base = uploaded ? site.photosBase : drafts;
     return {
-      no: String(i + 1).padStart(2, '0'),
       thumb: `${base}/t/${id}.webp`,
       full: `${base}/l/${id}.webp`,
       width,

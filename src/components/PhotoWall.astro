@@ -63,7 +63,6 @@ const bars = [0, 0.14, 0.26, 0.32, 0.24, 0.06, -0.12, -0.2, -0.32];
                   draggable="false"
                   style={`--ar:${(p.width / p.height).toFixed(4)}`}
                 >
-                  <span class="no" aria-hidden="true">{p.no}</span>
                   <span class="print" style={`background-image:url(${p.preview})`}>
                     <img
                       src={p.thumb}
@@ -270,7 +269,6 @@ const bars = [0, 0.14, 0.26, 0.32, 0.24, 0.06, -0.12, -0.2, -0.32];
   .live .print img:not(.loaded) {
     opacity: 0;
   }
-  .no,
   .cap {
     position: absolute;
     left: 0;
@@ -280,11 +278,6 @@ const bars = [0, 0.14, 0.26, 0.32, 0.24, 0.06, -0.12, -0.2, -0.32];
     white-space: nowrap;
     opacity: 0;
     transition: opacity 0.3s ease;
-  }
-  .no {
-    bottom: calc(100% + 0.5rem);
-  }
-  .cap {
     top: calc(100% + 0.55rem);
     max-width: 100%;
     overflow: hidden;
@@ -331,8 +324,8 @@ const bars = [0, 0.14, 0.26, 0.32, 0.24, 0.06, -0.12, -0.2, -0.32];
   .live .dragging .frame {
     cursor: grabbing;
   }
-  .wall[data-view='timeline'] .front :is(.no, .cap),
-  .wall[data-view='timeline'] .frame:is(:hover, :focus-visible) :is(.no, .cap) {
+  .wall[data-view='timeline'] .front .cap,
+  .wall[data-view='timeline'] .frame:is(:hover, :focus-visible) .cap {
     opacity: 1;
   }
 

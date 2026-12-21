@@ -1,11 +1,12 @@
 /**
- * Dragging with a mouse, a pen or a finger. `move` gets the px since the last call, along
- * the axis the drag is on: always sideways for a mouse, and for a finger the way it set off.
+ * Dragging with a mouse, a pen or a finger. `move` gets the px moved since the last call,
+ * and the axis the drag is on: always sideways for a mouse, and for a finger the way it set
+ * off. Most only want the movement along that axis; the wave wants both.
  * While it lasts `el` has the class `dragging`, and the click at the end of it is dropped,
  * so what lies under the pointer does not take it for a click of its own.
  */
 interface Drag {
-  move(px: number, axis: 'x' | 'y', e: PointerEvent): void;
+  move(by: { x: number; y: number }, axis: 'x' | 'y', e: PointerEvent): void;
   end?(): void;
 }
 
@@ -30,7 +31,7 @@ export function draggable(el: HTMLElement, { move, end }: Drag) {
     }
     drag.x = e.clientX;
     drag.y = e.clientY;
-    move(drag.axis === 'x' ? dx : dy, drag.axis, e);
+    move({ x: dx, y: dy }, drag.axis, e);
   });
   const release = (e: PointerEvent) => {
     if (e.pointerId !== drag?.id) return;

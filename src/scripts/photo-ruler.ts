@@ -96,7 +96,7 @@ export function photoRuler(el: HTMLElement, last: number, { pick, scrub, wake }:
 
   let place = 0;
   draggable(el, {
-    move: (_px, _axis, e) => scrub((place = toPlace(e.clientX))),
+    move: (_by, _axis, e) => scrub((place = toPlace(e.clientX))),
     end: () => scrub(Math.round(place)),
   });
   el.addEventListener('click', (e) => {

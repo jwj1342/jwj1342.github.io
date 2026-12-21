@@ -131,27 +131,22 @@ const data = JSON.stringify(photos).replaceAll('<', '\\u003c');
   .viewer .shot:hover img {
     opacity: 1;
   }
-  /* its number above it, and under it where, with what and when it was taken */
-  .viewer :is(.no, .about) {
+  /* under it: where, with what and when it was taken */
+  .viewer .about {
     position: absolute;
     left: 0;
+    top: calc(100% + 0.6rem);
     font-family: var(--mono);
     font-size: 0.78rem;
     line-height: 1.3;
     color: var(--muted);
     opacity: 0;
     transition: opacity 0.3s ease;
-  }
-  .viewer .no {
-    bottom: calc(100% + 0.5rem);
-  }
-  .viewer .about {
-    top: calc(100% + 0.6rem);
     width: max-content;
     max-width: 100%; /* as wide as the photo, so that it never runs out of the window */
     text-align: left;
   }
-  .viewer .here :is(.no, .about) {
+  .viewer .here .about {
     opacity: 1;
   }
 

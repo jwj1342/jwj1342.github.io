@@ -29,13 +29,12 @@ export function photoViewer(dialog: HTMLDialogElement, onClose: (index: number) 
     const el = document.createElement('button');
     el.type = 'button';
     el.className = 'shot';
-    const label = (className: string, text: string) => Object.assign(document.createElement('span'), { className, textContent: text });
     const img = document.createElement('img');
     img.src = p.thumb;
     img.alt = '';
     img.draggable = false;
     img.style.background = `center / cover url(${p.preview})`;
-    el.append(label('no', p.no), img, label('about', p.details));
+    el.append(img, Object.assign(document.createElement('span'), { className: 'about', textContent: p.details }));
     el.addEventListener('click', () => {
       if (key !== current) go(key - current);
     });
@@ -106,7 +105,7 @@ export function photoViewer(dialog: HTMLDialogElement, onClose: (index: number) 
       el.classList.toggle('here', k === 0);
       // the one in the middle is not a button to press; the others are out of sight
       el.tabIndex = Math.abs(k) === 1 ? 0 : -1;
-      el.setAttribute('aria-label', k === 0 ? `Photo ${photo(key).no}` : k < 0 ? 'Previous photo' : 'Next photo');
+      el.setAttribute('aria-label', k === 0 ? `Photo ${mod(key, photos.length) + 1} of ${photos.length}` : k < 0 ? 'Previous photo' : 'Next photo');
     }
     layout();
     sharpen(current);
@@ -134,8 +133,8 @@ export function photoViewer(dialog: HTMLDialogElement, onClose: (index: number) 
   // swipe, or drag with the mouse
   let swiped = 0;
   draggable(pane, {
-    move(px, axis) {
-      if (axis === 'x') swiped += px;
+    move(by, axis) {
+      if (axis === 'x') swiped += by.x;
     },
     end() {
       if (Math.abs(swiped) >= SWIPE) go(swiped < 0 ? 1 : -1);

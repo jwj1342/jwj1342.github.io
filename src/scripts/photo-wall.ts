@@ -32,6 +32,7 @@ const MORPH_MS = 1100;
 const GAP = 1.07; // timeline: distance between photos, in photo widths
 const OVERLAP = 0.29; // surf: the same
 const REACH = 1.35; // surf: how far past the edge of the stage a print can still be seen
+const RISE = 0.24; // surf: how far up the wave goes from the middle to either edge, in stage heights
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const ease = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
@@ -180,7 +181,7 @@ export function photoWall(section: HTMLElement) {
     // flattens and then bends the other way.
     const swell = calm.matches ? 0 : height * 0.013 * (1 + 9 * Math.tanh((aim - pos) / 9));
     const half = width / 2 / spacing;
-    const rise = height * 0.24;
+    const rise = height * RISE;
 
     // The strip starts at the left edge and ends at the right one, so the photo in front
     // moves across as it goes along. A strip that fits the stage just stays in the middle.
@@ -286,12 +287,20 @@ export function photoWall(section: HTMLElement) {
     else move(Math.round(target) + steps[e.key] - target);
   });
 
-  // Dragging counts sideways only. On a touch screen an upward swipe also moves on, as
-  // there is no wheel and people expect to scroll.
+  // A mouse drags sideways only. A finger on the wave drags along it, so that the photos
+  // follow it up and to the right; on the timeline an upward swipe moves on, as there is no
+  // wheel and people expect to scroll.
   draggable(space, {
-    move(px, _axis, e) {
-      const further = e.pointerType === 'touch' ? DRAG.touch : DRAG.mouse;
-      move((-px * further) / (view === 'surf' ? spacing : card * GAP));
+    move(by, axis, e) {
+      let photos: number;
+      if (e.pointerType === 'touch' && view === 'surf') {
+        // the wave rises this much for each px across, around the photo in front (see arrange)
+        const rise = (2 * height * RISE) / width;
+        photos = (by.x - rise * by.y) / (spacing * (1 + rise * rise));
+      } else {
+        photos = (axis === 'x' ? by.x : by.y) / (view === 'surf' ? spacing : card * GAP);
+      }
+      move(-photos * (e.pointerType === 'touch' ? DRAG.touch : DRAG.mouse));
     },
   });
 
